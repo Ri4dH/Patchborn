@@ -36,3 +36,4 @@ re-read `CLAUDE.md`, this file and the current milestone in `docs/12-roadmap.md`
 ## Reports
 - [M0](reports/M0.md)
 - [M1](reports/M1.md)
+- [M2](reports/M2.md)
