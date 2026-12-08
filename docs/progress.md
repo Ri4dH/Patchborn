@@ -5,8 +5,8 @@ re-read `CLAUDE.md`, this file and the current milestone in `docs/12-roadmap.md`
 
 ## Status
 - **Current milestone:** M1 — SDK core + SQL injection
-- **In progress:** M1.7
-- **Next:** after M1.7, see docs/12-roadmap.md
+- **In progress:** M1.8
+- **Next:** after M1.8, see docs/12-roadmap.md
 - **Blocked / pending external:** M0.3 "green on main" pending a GitHub remote (runs
   locally via `pnpm ci:local`).
 
@@ -23,7 +23,9 @@ re-read `CLAUDE.md`, this file and the current milestone in `docs/12-roadmap.md`
 | M1.3 | a0f5395 | input extraction, variants, limits |
 | M1.4 | 6a08caf | pg + mysql lexers, totality/linear-time properties |
 | M1.5 | 5e97993 | SQL detector, corpora (1150+ attack, 5700 benign), ADR-0004 |
-| M1.6 | (this commit) | pg/mysql2 sinks, fail-open, conventions; 38 real-DB integration tests; ADR-0005 |
+| M1.6 | a10909d | pg/mysql2 sinks, fail-open, conventions; 38 real-DB integration tests; ADR-0005 |
+| M1.7 | 7416471 | stack capture, app-frame filter, source-mapped TS lines |
+| M1.7 | (this commit) | stack capture, app-frame filter, source-mapped TS lines |
 
 ## Reports
 - [M0](reports/M0.md)
