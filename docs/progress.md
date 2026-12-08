@@ -5,8 +5,8 @@ re-read `CLAUDE.md`, this file and the current milestone in `docs/12-roadmap.md`
 
 ## Status
 - **Current milestone:** M3 — Cloud MVP
-- **In progress:** M3.5
-- **Next:** after M3.5, see docs/12-roadmap.md
+- **In progress:** M3.6
+- **Next:** after M3.6, see docs/12-roadmap.md
 - **Blocked / pending external:** M0.3 "green on main" pending a GitHub remote (runs
   locally via `pnpm ci:local`).
 
@@ -35,7 +35,8 @@ re-read `CLAUDE.md`, this file and the current milestone in `docs/12-roadmap.md`
 | M3.1 | 81334a6 | packages/db: schema, migrations, RLS (app_rls role), event store + projections, repos; 43 integration tests |
 | M3.2 | 2f9d504 | Fastify API: token auth, signed heartbeat config + ETag, gzip events ingest with re-redaction; packages/jobs; 11 int + 15 unit tests |
 | M3.3 | 2bc4791 | SDK reporter + heartbeat poller + Ed25519 verification + config cache; e2e: instance/detections in DB, cloud down OK; ADR-0011 |
-| M3.4 | (this commit) | apps/worker grouper (open/record/reopen/ineffective/suppress, auto-shield VP, config bump), pg-boss wiring; e2e attack→blocked ≤70s |
+| M3.4 | b79e8c8 | apps/worker grouper (open/record/reopen/ineffective/suppress, auto-shield VP, config bump), pg-boss wiring; e2e attack→blocked ≤70s |
+| M3.5 | (this commit) | Better Auth (GitHub; password only in dev/tests), personal org at sign-up, dashboard API (apps/envs/tokens/incidents/actions), CSRF origin check, RLS-scoped; ADR-0012 |
 
 ## Reports
 - [M0](reports/M0.md)

@@ -1,9 +1,12 @@
 import type { Db } from "@patchborn/db";
 import type { JobQueue } from "@patchborn/jobs";
+import { toNodeHandler } from "better-auth/node";
 import Fastify, { type FastifyInstance } from "fastify";
+import type { Auth, SessionResolver } from "./auth.js";
 import { errorHandler } from "./errors.js";
 import { registerGzipJson } from "./plugins/gzip-json.js";
 import { SdkAuth } from "./plugins/sdk-auth.js";
+import { registerDashboardRoutes } from "./routes/dashboard.js";
 import { registerSdkRoutes } from "./routes/sdk.js";
 import type { ConfigSigner } from "./signing.js";
 
@@ -20,6 +23,15 @@ export interface ApiDeps {
   env: ApiEnv;
   sdkAuth: SdkAuth;
   now: () => number;
+  dashboard: DashboardOptions | null;
+}
+
+/** Dashboard API wiring: who is signed in, and the only origin allowed to mutate. */
+export interface DashboardOptions {
+  sessions: SessionResolver;
+  origin: string;
+  /** Better Auth instance mounted at /api/auth/* (absent in unit tests). */
+  auth?: Auth;
 }
 
 export interface BuildOptions {
@@ -29,6 +41,7 @@ export interface BuildOptions {
   env: ApiEnv;
   now?: () => number;
   logger?: boolean;
+  dashboard?: DashboardOptions;
 }
 
 /** Builds the Fastify app (no listen). */
@@ -41,6 +54,7 @@ export function buildApi(opts: BuildOptions): { app: FastifyInstance; deps: ApiD
     env: opts.env,
     sdkAuth: new SdkAuth(opts.db, now),
     now,
+    dashboard: opts.dashboard ?? null,
   };
   const app = Fastify({
     logger: opts.logger ? { redact: ["req.headers.authorization", "req.headers.cookie"] } : false,
@@ -52,5 +66,23 @@ export function buildApi(opts: BuildOptions): { app: FastifyInstance; deps: ApiD
   app.setErrorHandler(errorHandler);
   app.get("/healthz", async () => ({ ok: true }));
   registerSdkRoutes(app, deps);
+  registerDashboardRoutes(app, deps);
+  const auth = opts.dashboard?.auth;
+  if (auth) {
+    const handler = toNodeHandler(auth);
+    // Better Auth reads the raw request body itself: no Fastify body parsing in this scope
+    void app.register(async (scope) => {
+      scope.removeAllContentTypeParsers();
+      scope.addContentTypeParser("*", (_req, _payload, done) => done(null, undefined));
+      scope.route({
+        method: ["GET", "POST"],
+        url: "/api/auth/*",
+        handler: async (req, reply) => {
+          reply.hijack();
+          await handler(req.raw, reply.raw);
+        },
+      });
+    });
+  }
   return { app, deps };
 }

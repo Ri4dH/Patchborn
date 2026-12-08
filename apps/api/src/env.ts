@@ -11,6 +11,17 @@ export const ApiEnvSchema = z.object({
   /** Secret for deriving per-org IP hash salts. */
   IP_SALT_SECRET: z.string().min(32),
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug"]).default("info"),
+  /** Public origin of the dashboard, which proxies /api/* here (ADR-0012). */
+  DASHBOARD_ORIGIN: z.string().url().default("http://localhost:3000"),
+  BETTER_AUTH_SECRET: z.string().min(32),
+  GITHUB_CLIENT_ID: z.string().optional(),
+  GITHUB_CLIENT_SECRET: z.string().optional(),
+  /** Email + password sign-in for local development only; refused in production. */
+  AUTH_ALLOW_PASSWORD: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((v) => v === "true"),
+  NODE_ENV: z.string().default("development"),
 });
 export type ApiEnvVars = z.infer<typeof ApiEnvSchema>;
 
@@ -20,6 +31,9 @@ export function loadApiEnv(env: NodeJS.ProcessEnv): ApiEnvVars {
   if (!r.success) {
     const lines = r.error.issues.map((i) => `  ${i.path.join(".")}: ${i.message}`);
     throw new Error(`invalid API environment:\n${lines.join("\n")}`);
+  }
+  if (r.data.NODE_ENV === "production" && r.data.AUTH_ALLOW_PASSWORD) {
+    throw new Error("AUTH_ALLOW_PASSWORD must not be enabled in production");
   }
   return r.data;
 }
