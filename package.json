@@ -10,9 +10,11 @@
     "build": "turbo run build",
     "test": "turbo run test",
     "typecheck": "turbo run typecheck",
-    "lint": "biome check .",
+    "lint": "biome check . && node scripts/check-brand.mjs",
     "format": "biome check --write .",
-    "test:e2e": "turbo run test:e2e"
+    "test:integration": "turbo run test:integration",
+    "test:e2e": "turbo run test:e2e",
+    "ci:local": "bash scripts/ci-local.sh"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",
