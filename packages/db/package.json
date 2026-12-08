@@ -1,0 +1,38 @@
+{
+  "name": "@patchborn/db",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Drizzle schema, migrations, RLS policies, event store and repositories (docs/06)",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "migrations"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run --passWithNoTests",
+    "test:integration": "vitest run -c vitest.integration.config.ts",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "node dist/migrate-cli.js"
+  },
+  "dependencies": {
+    "@patchborn/shared": "workspace:*",
+    "drizzle-orm": "0.45.4",
+    "pg": "8.23.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@testcontainers/postgresql": "12.2.2",
+    "@types/pg": "8.23.1",
+    "drizzle-kit": "0.31.11",
+    "fast-check": "4.11.0",
+    "testcontainers": "12.2.2"
+  }
+}

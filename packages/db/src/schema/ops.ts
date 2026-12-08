@@ -1,0 +1,78 @@
+import { boolean, index, jsonb, pgTable, primaryKey, text, timestamp } from "drizzle-orm/pg-core";
+
+const ts = () => timestamp({ withTimezone: true, mode: "date" });
+
+/**
+ * Raw SDK detections (high volume, not event-sourced). Partitioned by month on
+ * `received_at` in the hand-written migration; the primary key includes the partition key.
+ */
+export const detections = pgTable(
+  "detections",
+  {
+    id: text().notNull(),
+    orgId: text().notNull(),
+    environmentId: text().notNull(),
+    instanceId: text().notNull(),
+    incidentId: text(),
+    fingerprint: text().notNull(),
+    detector: text().notNull(),
+    decision: text().notNull(),
+    reason: text().notNull(),
+    severity: text().notNull(),
+    confidence: text().notNull(),
+    virtualPatch: boolean().notNull(),
+    sink: text().notNull(),
+    route: jsonb().notNull(),
+    input: jsonb().notNull(),
+    operationSnippet: text().notNull(),
+    appFrame: jsonb(),
+    appFrames: jsonb().notNull(),
+    gitSha: text().notNull(),
+    ipHash: text(),
+    userIdHash: text(),
+    probeRunId: text(),
+    occurredAt: ts().notNull(),
+    receivedAt: ts().notNull().defaultNow(),
+    groupedAt: ts(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.id, t.receivedAt] }),
+    index().on(t.environmentId, t.fingerprint, t.occurredAt),
+    index().on(t.orgId, t.groupedAt),
+  ],
+);
+
+/** Idempotency for webhook deliveries (GitHub, Stripe). Global, not tenant data. */
+export const webhookDeliveries = pgTable("webhook_deliveries", {
+  id: text().primaryKey(),
+  source: text().notNull(),
+  receivedAt: ts().notNull().defaultNow(),
+});
+
+/** Sent notifications (debounce: max one per incident per hour, docs/06). */
+export const notifications = pgTable(
+  "notifications",
+  {
+    id: text().primaryKey(),
+    orgId: text().notNull(),
+    incidentId: text().notNull(),
+    channel: text().notNull(), // email | slack
+    kind: text().notNull(), // incident_opened | ...
+    recipient: text().notNull(),
+    payload: jsonb(),
+    sentAt: ts().notNull().defaultNow(),
+  },
+  (t) => [index().on(t.incidentId, t.channel, t.sentAt), index().on(t.orgId)],
+);
+
+/** Platform-wide settings (global kill switch). Written only by the admin endpoint. */
+export const platformSettings = pgTable(
+  "platform_settings",
+  {
+    key: text().notNull(),
+    value: jsonb().notNull(),
+    updatedAt: ts().notNull().defaultNow(),
+    updatedBy: text().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.key] })],
+);
