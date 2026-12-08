@@ -18,6 +18,7 @@
     "start": "node --enable-source-maps dist/main.js"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.18.0",
     "@patchborn/db": "workspace:*",
     "@patchborn/jobs": "workspace:*",
     "@patchborn/shared": "workspace:*",
