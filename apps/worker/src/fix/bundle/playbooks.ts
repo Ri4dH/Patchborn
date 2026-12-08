@@ -1,0 +1,56 @@
+import type { DetectorId } from "@patchborn/shared";
+
+/** Fix playbooks (docs/07 §Fix playbooks): the safe pattern the agent must use. */
+export const PLAYBOOKS: Record<DetectorId, string> = {
+  sql_injection: `# Playbook: SQL injection
+
+## Values (WHERE, INSERT, UPDATE)
+Use parameterized queries: \`$1, $2\` placeholders for \`pg\`, \`?\` for \`mysql2\`, or the ORM's
+bound parameters. Pass user input only in the values array. Never build SQL with template
+strings or concatenation, and never escape by hand.
+
+## Identifiers (ORDER BY, column or table names)
+Identifiers cannot be parameters. Map user input through an explicit allowlist object
+(\`const SORTS = { name: "name", created: "created_at" } as const\`) and fall back to a default
+for anything else. Use \`pg-format\`'s \`%I\` only if it is already a dependency.
+
+## Test
+Replay the recorded payload against the vulnerable route or function and assert the query
+no longer changes structure (e.g. the request succeeds with default ordering or returns 400,
+and no extra statement runs). \`@patchborn/testing\`'s \`recordDetections\` can assert zero
+detections.
+`,
+  shell_injection: `# Playbook: Shell injection
+
+Replace \`exec\` / \`execSync\` / \`shell: true\` with \`execFile\` or \`spawn\` and an argument
+array, so no shell parses user input. Validate arguments against an allowlist or a strict
+regex. Put \`--\` before user-supplied positional arguments so they cannot become options.
+
+## Test
+Replay the recorded payload; assert the command is not executed with extra commands (e.g.
+the marker output is absent) and that valid input still works.
+`,
+  path_traversal: `# Playbook: Path traversal
+
+\`\`\`ts
+const base = path.resolve(UPLOAD_DIR);
+const p = path.resolve(base, input);
+if (p !== base && !p.startsWith(base + path.sep)) throw new Error("invalid path");
+\`\`\`
+Reject absolute input and NUL bytes. Prefer looking files up by ID instead of by name.
+
+## Test
+Replay the recorded payload; assert a 400/404 and that the file outside the base directory
+is not read. Keep a test for a valid file name.
+`,
+  ssrf: `# Playbook: Server-side request forgery
+
+Parse the URL with \`new URL()\`; enforce an \`https:\` (or \`http:\`) scheme and a host allowlist
+from configuration. Disable redirects (\`redirect: "manual"\` / \`"error"\`) or re-validate every
+hop. Never fetch a user-supplied host directly.
+
+## Test
+Replay the recorded payload (an internal / metadata address); assert the request is refused
+without an outbound call, and that an allowlisted URL still works.
+`,
+};

@@ -5,8 +5,8 @@ re-read `CLAUDE.md`, this file and the current milestone in `docs/12-roadmap.md`
 
 ## Status
 - **Current milestone:** M4 — Fix agent
-- **In progress:** M4.4
-- **Next:** after M4.4, see docs/12-roadmap.md
+- **In progress:** M4.5
+- **Next:** after M4.5, see docs/12-roadmap.md
 - **Blocked / pending external:** M0.3 "green on main" pending a GitHub remote (runs
   locally via `pnpm ci:local`).
 
@@ -42,7 +42,8 @@ re-read `CLAUDE.md`, this file and the current milestone in `docs/12-roadmap.md`
 | M3.8 | d5e1ca6 | Dockerfile + Fly configs + deploy runbook (nothing deployed), Sentry scrubbed, admin kill switch (fresh session, audited); e2e SDK off ≤60s; ADR-0014 |
 | M4.1 | c402ba2 | packages/github (no merge op), install flow with spoof-proof callback, signed webhooks + idempotency, PR merged/closed, uninstall; dashboard connect; ADR-0015 |
 | M4.2 | fef9f07 | agents/ fixer+verifier+fix-env for ant apply (dry-run by default), pinned-version config, file validation tests; nothing applied |
-| M4.3 | (this commit) | FixRunner interface, ManagedAgentsRunner (pinned versions, budget, outcome, read-only repo, deny asks, reconnect/backlog drain, outputs, retention delete), FakeFixRunner; live run pending credentials; ADR-0016 |
+| M4.3 | c5b1e66 | FixRunner interface, ManagedAgentsRunner (pinned versions, budget, outcome, read-only repo, deny asks, reconnect/backlog drain, outputs, retention delete), FakeFixRunner; live run pending credentials; ADR-0016 |
+| M4.4 | (this commit) | job bundle: project/runner detection, incident.json with defused untrusted markers, playbooks, outcome+rubric, verify.sh per runner (snapshots, bash -n) |
 
 ## Reports
 - [M0](reports/M0.md)
