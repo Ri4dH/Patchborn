@@ -12,11 +12,20 @@ export interface DetectionResult {
   operationSnippet: string;
 }
 
-/** Time budget for one check (docs/09 T9). `aborted` is set when the budget ran out. */
+/**
+ * Time budget for one check (docs/09 T9). The clock starts at the first candidate input
+ * (so the fast `includes` miss path never reads the clock); `aborted` is set when it ran out.
+ */
 export interface CheckBudget {
-  /** `performance.now()` value after which the check gives up (allow). */
+  limitMs: number;
+  /** `performance.now()` deadline; 0 until the first candidate input. */
   deadline: number;
   aborted: boolean;
+}
+
+/** A fresh budget of `limitMs` milliseconds. */
+export function newBudget(limitMs: number): CheckBudget {
+  return { limitMs, deadline: 0, aborted: false };
 }
 
 /** A pure detector: no I/O, no globals. */
@@ -45,6 +54,8 @@ export function occurrences(haystack: string, needle: string, max = MAX_OCCURREN
 /** True when the budget's deadline has passed (and marks it aborted). */
 export function overBudget(budget: CheckBudget | undefined): boolean {
   if (budget === undefined) return false;
-  if (performance.now() > budget.deadline) budget.aborted = true;
+  const now = performance.now();
+  if (budget.deadline === 0) budget.deadline = now + budget.limitMs;
+  else if (now > budget.deadline) budget.aborted = true;
   return budget.aborted;
 }

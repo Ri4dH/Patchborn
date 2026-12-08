@@ -5,7 +5,7 @@ import type { Agent } from "./agent.js";
 import type { RequestContext } from "./context/request-context.js";
 import { routeInfo } from "./context/route.js";
 import { type SqlOperation, sqlDetector } from "./detectors/sql.js";
-import type { CheckBudget, DetectionResult } from "./detectors/types.js";
+import { type CheckBudget, type DetectionResult, newBudget } from "./detectors/types.js";
 import { getInputs } from "./inputs/index.js";
 import { captureAppFrames } from "./stack/capture.js";
 
@@ -49,7 +49,7 @@ function hashIp(ctx: RequestContext, salt: string | null): string | null {
  * resolve the mode (virtual patches force block), build and emit the event.
  */
 export function inspect(agent: Agent, ctx: RequestContext, sink: string, op: Operation): Decision {
-  const budget: CheckBudget = { deadline: performance.now() + CHECK_BUDGET_MS, aborted: false };
+  const budget = newBudget(CHECK_BUDGET_MS);
   const result = runDetector(op, ctx, budget);
   if (budget.aborted) agent.log.debug(`check budget exceeded in ${sink}; allowed`);
   if (result === null) return ALLOW;

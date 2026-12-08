@@ -86,7 +86,7 @@ describe("SQL detector: docs/05 vectors", () => {
   });
 
   it("gives up (allows) when the time budget is exhausted", () => {
-    const budget = { deadline: performance.now() - 1, aborted: false };
+    const budget = { limitMs: 0, deadline: performance.now() - 1, aborted: false };
     const r = sqlDetector.check(
       { kind: "sql", dialect: "postgres", text: "SELECT 1 OR 1=1" },
       [{ source: "query", path: "q", value: "1 OR 1=1" }],

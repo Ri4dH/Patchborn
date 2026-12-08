@@ -4,9 +4,9 @@ Source of truth for where the build is. Updated after every task. After a contex
 re-read `CLAUDE.md`, this file and the current milestone in `docs/12-roadmap.md`.
 
 ## Status
-- **Current milestone:** M1 — SDK core + SQL injection
-- **In progress:** M1.9
-- **Next:** after M1.9, see docs/12-roadmap.md
+- **Current milestone:** M2 — Remaining detectors
+- **In progress:** M2.1
+- **Next:** after M2.1, see docs/12-roadmap.md
 - **Blocked / pending external:** M0.3 "green on main" pending a GitHub remote (runs
   locally via `pnpm ci:local`).
 
@@ -26,7 +26,8 @@ re-read `CLAUDE.md`, this file and the current milestone in `docs/12-roadmap.md`
 | M1.6 | a10909d | pg/mysql2 sinks, fail-open, conventions; 38 real-DB integration tests; ADR-0005 |
 | M1.7 | 7416471 | stack capture, app-frame filter, source-mapped TS lines |
 | M1.7 | 4a9c4bb | stack capture, app-frame filter, source-mapped TS lines |
-| M1.8 | (this commit) | decision logic, local-only stderr, blocked error, expressErrorHandler; e2e 19/19 |
+| M1.8 | 50a61b9 | decision logic, local-only stderr, blocked error, expressErrorHandler; e2e 19/19 |
+| M1.9 | (this commit) | bench harness; budgets met (ADR-0006) |
 
 ## Reports
 - [M0](reports/M0.md)

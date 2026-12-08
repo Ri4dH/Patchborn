@@ -74,6 +74,16 @@ describe("register entry (M1.1)", () => {
     }
   });
 
+  it("never keeps the process alive (all timers unref'd, no handles)", async () => {
+    const t0 = Date.now();
+    const run = await runNode(
+      ["-r", "@patchborn/node/register", "-e", "require('express'); require('pg');"],
+      clean,
+    );
+    expect(run.code, run.stderr).toBe(0);
+    expect(Date.now() - t0).toBeLessThan(5000);
+  });
+
   it("ESM named imports of builtins see functions patched with wrapMethod", async () => {
     const patchModule = fileURLToPath(new URL("../src/util/patch.ts", import.meta.url));
     const run = await runNode(["builtin-esm-sync.mjs"], { PATCH_MODULE: patchModule });
