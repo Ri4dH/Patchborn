@@ -4,7 +4,7 @@ import type { StackFrame } from "@patchborn/shared/schemas";
 
 const MAX_FRAMES = 40;
 const MAX_APP_FRAMES = 10;
-const FRAME_RE = /^\s*at (?:(.*?) \()?(.+?):(\d+):(\d+)\)?$/;
+const FRAME_RE = /^\s*at (?:(.+) \()?(.+?):(\d+):(\d+)\)?$/;
 
 /** A parsed V8 stack line with an absolute path. */
 export interface RawFrame {

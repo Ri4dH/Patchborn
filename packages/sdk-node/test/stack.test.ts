@@ -29,6 +29,7 @@ describe("parseStack", () => {
       "    at Layer.handleRequest [as handle] (/app/node_modules/router/lib/layer.js:152:17)",
       "    at file:///app/dist/esm.js:2:3",
       "    at node:internal/process/task_queues:105:5",
+      "    at spawnSync (shell: true) (/app/test/a.test.ts:53:5)",
     ].join("\n");
     expect(parseStack(stack)).toEqual([
       { file: "/app/dist/routes/users.js", line: 12, column: 5, function: "getUsers" },
@@ -44,6 +45,7 @@ describe("parseStack", () => {
       },
       { file: "/app/dist/esm.js", line: 2, column: 3, function: null },
       { file: "node:internal/process/task_queues", line: 105, column: 5, function: null },
+      { file: "/app/test/a.test.ts", line: 53, column: 5, function: "spawnSync (shell: true)" },
     ]);
   });
 });
