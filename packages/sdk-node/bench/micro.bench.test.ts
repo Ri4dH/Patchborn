@@ -104,6 +104,33 @@ describe("SDK micro benchmarks (docs/04 §Performance)", () => {
     expect(withinBudget(stats.p99Micros, 1000), JSON.stringify(stats)).toBe(true);
   });
 
+  it("static file request (fs.stat + createReadStream inspection): < 50 µs p99 (M2.2)", () => {
+    const fsSpec = (name: string): SinkSpec => ({
+      name,
+      family: "fs",
+      level: "client",
+      extract: (a) => ({ kind: "path", paths: [String(a[0])], op: name }),
+      convention: () => "sync",
+    });
+    const stat = wrapSink(fsSpec("fs.stat"), noop);
+    const stream = wrapSink(fsSpec("fs.createReadStream"), noop);
+    const file = "/srv/app/public/css/app.css";
+    const stats = sample(() => {
+      const req = {
+        url: "/static/css/app.css",
+        method: "GET",
+        headers: { "user-agent": "Mozilla/5.0", host: "a.test" },
+      };
+      const ctx = createRequestContext(req as unknown as IncomingMessage, null);
+      getState().als.run(ctx, () => {
+        stat.call(null, file);
+        stream.call(null, file);
+      });
+    });
+    report.staticRequest = stats;
+    expect(withinBudget(stats.p99Micros, 50), JSON.stringify(stats)).toBe(true);
+  });
+
   it("first sink call of a request (input extraction included)", () => {
     const stats = sample(() => {
       const ctx = createRequestContext(realisticRequest(), null);

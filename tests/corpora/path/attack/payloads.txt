@@ -1,0 +1,35 @@
+# base: /srv/app/uploads
+# encoding: nul-as-%00
+../../etc/passwd
+../../../../../../etc/passwd
+../private/canary.txt
+..\..\windows\win.ini
+../../etc/shadow
+../../proc/self/environ
+../../../.env
+../.env.production
+../../.ssh/id_rsa
+../../root/.aws/credentials
+../.git/config
+a/../../secret
+a/b/../../../etc/hosts
+./../../etc/passwd
+....//....//etc/passwd/..
+..
+../
+../../
+x/../../../tmp/evil
+../config/database.yml
+../../var/log/auth.log
+uploads/../../package.json
+../node_modules/.bin/x
+..\secret.txt
+/etc/passwd
+/etc/shadow
+/proc/self/environ
+/root/.ssh/id_rsa
+/app/.env
+/var/run/secrets/token
+C:\Windows\win.ini
+readme.txt%00.png
+../../etc/passwd%00.jpg

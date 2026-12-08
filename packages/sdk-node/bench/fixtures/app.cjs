@@ -6,6 +6,7 @@ const pg = require("pg");
 const pool = new pg.Pool({ connectionString: process.env.BENCH_PG_URL, max: 10 });
 const app = express();
 app.use(express.json());
+app.use("/static", express.static(require("node:path").join(__dirname, "public")));
 const SORTS = new Set(["name", "id", "email"]);
 
 app.get("/orders", async (req, res, next) => {

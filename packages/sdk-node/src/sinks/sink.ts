@@ -23,7 +23,14 @@ export interface SinkSpec {
 
 /** Text identifying an operation for nested-call suppression. */
 function operationText(op: Operation): string {
-  return op.kind === "sql" ? op.text : op.command;
+  switch (op.kind) {
+    case "sql":
+      return op.text;
+    case "shell":
+      return op.command;
+    case "path":
+      return op.paths.join("\u0000");
+  }
 }
 
 function lastFunctionIndex(args: readonly unknown[]): number {

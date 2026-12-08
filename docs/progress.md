@@ -5,8 +5,8 @@ re-read `CLAUDE.md`, this file and the current milestone in `docs/12-roadmap.md`
 
 ## Status
 - **Current milestone:** M2 — Remaining detectors
-- **In progress:** M2.2
-- **Next:** after M2.2, see docs/12-roadmap.md
+- **In progress:** M2.3
+- **Next:** after M2.3, see docs/12-roadmap.md
 - **Blocked / pending external:** M0.3 "green on main" pending a GitHub remote (runs
   locally via `pnpm ci:local`).
 
@@ -27,7 +27,8 @@ re-read `CLAUDE.md`, this file and the current milestone in `docs/12-roadmap.md`
 | M1.7 | 4a9c4bb | stack capture, app-frame filter, source-mapped TS lines |
 | M1.8 | 50a61b9 | decision logic, local-only stderr, blocked error, expressErrorHandler; e2e 19/19 |
 | M1.9 | 926a444 | bench harness; budgets met (ADR-0006) |
-| M2.1 | (this commit) | shell lexer+detector, child_process sinks, corpora, e2e /convert blocked; ADR-0007 |
+| M2.1 | 1029942 | shell lexer+detector, child_process sinks, corpora, e2e /convert blocked; ADR-0007 |
+| M2.2 | (this commit) | path detector, fs/fs.promises/streams sinks, corpora, e2e /files blocked, static bench ratio 1.01; ADR-0008 |
 
 ## Reports
 - [M0](reports/M0.md)

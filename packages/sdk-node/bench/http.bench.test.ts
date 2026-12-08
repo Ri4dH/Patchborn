@@ -35,9 +35,15 @@ async function startApp(pgUrl: string, withSdk: boolean): Promise<App> {
 async function load(
   url: string,
   amount: number,
-): Promise<{ p50: number; p99: number; errors: number }> {
-  const r = await autocannon({ url: `${url}/orders?q=alice&sort=name`, connections: 10, amount });
-  return { p50: r.latency.p50, p99: r.latency.p99, errors: r.errors + r.non2xx };
+  path = "/orders?q=alice&sort=name",
+): Promise<{ p50: number; p99: number; rps: number; errors: number }> {
+  const r = await autocannon({ url: `${url}${path}`, connections: 10, amount });
+  return {
+    p50: r.latency.p50,
+    p99: r.latency.p99,
+    rps: r.requests.total / r.duration,
+    errors: r.errors + r.non2xx,
+  };
 }
 
 interface Mem {
@@ -73,6 +79,23 @@ afterAll(async () => {
   for (const a of [base, sdk]) a?.child.kill("SIGTERM");
   await pg?.stop();
   console.log(JSON.stringify({ bench: "http", ...report }, null, 2));
+});
+
+describe("static file serving (express.static: fs.stat + createReadStream)", () => {
+  it("serves without errors; throughput reported (M2.2)", async () => {
+    const path = "/static/app.css";
+    await load(base.url, 2000, path);
+    await load(sdk.url, 2000, path);
+    const rounds: { baseRps: number; sdkRps: number }[] = [];
+    for (let i = 0; i < 3; i++) {
+      const b = await load(base.url, 5000, path);
+      const s = await load(sdk.url, 5000, path);
+      expect(b.errors + s.errors).toBe(0);
+      rounds.push({ baseRps: b.rps, sdkRps: s.rps });
+    }
+    const ratio = median(rounds.map((r) => r.sdkRps)) / median(rounds.map((r) => r.baseRps));
+    report.static = { rounds, throughputRatio: Number(ratio.toFixed(3)) };
+  });
 });
 
 describe("end-to-end overhead (realistic Express app, 5 Postgres queries)", () => {

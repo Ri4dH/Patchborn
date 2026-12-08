@@ -4,6 +4,7 @@ import type { DetectionEvent } from "@patchborn/shared/schemas";
 import type { Agent } from "./agent.js";
 import type { RequestContext } from "./context/request-context.js";
 import { routeInfo } from "./context/route.js";
+import { type PathOperation, pathDetector } from "./detectors/path.js";
 import { type ShellOperation, shellDetector } from "./detectors/shell.js";
 import { type SqlOperation, sqlDetector } from "./detectors/sql.js";
 import { type CheckBudget, type DetectionResult, newBudget } from "./detectors/types.js";
@@ -11,7 +12,7 @@ import { getInputs } from "./inputs/index.js";
 import { captureAppFrames } from "./stack/capture.js";
 
 /** Operations a sink hands to the agent (docs/04 §Sinks). Extended by later detectors. */
-export type Operation = SqlOperation | ShellOperation;
+export type Operation = SqlOperation | ShellOperation | PathOperation;
 
 /** Outcome of inspecting one sink call. */
 export type Decision =
@@ -36,6 +37,8 @@ function runDetector(
       return sqlDetector.check(op, inputs, budget);
     case "shell":
       return shellDetector.check(op, inputs, budget);
+    case "path":
+      return pathDetector.check(op, inputs, budget);
   }
 }
 
