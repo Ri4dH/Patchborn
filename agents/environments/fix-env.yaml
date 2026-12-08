@@ -1,0 +1,6 @@
+# Sandbox for the fixer and verifier sessions (docs/07): package registries only, no other
+# egress; the GitHub repository is mounted through Anthropic's git proxy (read-only token).
+name: patchborn-fix-env
+config:
+  type: cloud
+  networking: { type: limited, allow_package_managers: true }

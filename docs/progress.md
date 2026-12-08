@@ -5,8 +5,8 @@ re-read `CLAUDE.md`, this file and the current milestone in `docs/12-roadmap.md`
 
 ## Status
 - **Current milestone:** M4 — Fix agent
-- **In progress:** M4.2
-- **Next:** after M4.2, see docs/12-roadmap.md
+- **In progress:** M4.3
+- **Next:** after M4.3, see docs/12-roadmap.md
 - **Blocked / pending external:** M0.3 "green on main" pending a GitHub remote (runs
   locally via `pnpm ci:local`).
 
@@ -40,7 +40,8 @@ re-read `CLAUDE.md`, this file and the current milestone in `docs/12-roadmap.md`
 | M3.6 | de6daba | Next.js dashboard: apps, overview, setup+tokens, incidents list/detail+timeline+actions, login; runtime /api proxy; e2e renders real data; ADR-0013 |
 | M3.7 | 850a972 | notify job: Resend email (no SDK dep), plain-language templates without payloads, 1/hour/incident debounce, opt-out |
 | M3.8 | d5e1ca6 | Dockerfile + Fly configs + deploy runbook (nothing deployed), Sentry scrubbed, admin kill switch (fresh session, audited); e2e SDK off ≤60s; ADR-0014 |
-| M4.1 | (this commit) | packages/github (no merge op), install flow with spoof-proof callback, signed webhooks + idempotency, PR merged/closed, uninstall; dashboard connect; ADR-0015 |
+| M4.1 | c402ba2 | packages/github (no merge op), install flow with spoof-proof callback, signed webhooks + idempotency, PR merged/closed, uninstall; dashboard connect; ADR-0015 |
+| M4.2 | (this commit) | agents/ fixer+verifier+fix-env for ant apply (dry-run by default), pinned-version config, file validation tests; nothing applied |
 
 ## Reports
 - [M0](reports/M0.md)
