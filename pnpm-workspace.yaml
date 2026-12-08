@@ -6,3 +6,6 @@ packages:
 # Dependency lifecycle scripts are denied unless listed as true (supply-chain hygiene, docs/09 T1).
 allowBuilds:
   esbuild: false
+
+# Pin exact versions on `pnpm add`.
+savePrefix: ""

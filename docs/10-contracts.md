@@ -83,6 +83,12 @@ computeFingerprint({ detector, sink, appFrameFile, appFrameFunction, routeTempla
   sha256([detector, sink, appFrameFile ?? "-", appFrameFunction ?? "-", routeTemplate ?? "-"]
          .join("|")).slice(0, 32)
 ```
+`routeTemplate` is the route key `"<METHOD> <template>"`, e.g. `"GET /api/users/:id"`
+(`routeKey()` in the same file), or `null` when no template is known (ADR-0002).
+
+Zod schemas are exported from `@patchborn/shared/schemas`; the root `@patchborn/shared`
+entry (brand, enums, fingerprint, canonical JSON, redaction) is Zod-free so the SDK can
+bundle it without adding runtime dependencies.
 
 ## Cloud → SDK
 
