@@ -9,6 +9,8 @@ import {
   accounts,
   adminAuditLog,
   apps,
+  deletedAgentSessions,
+  domainEvents,
   environments,
   incidents,
   memberships,
@@ -157,4 +159,34 @@ export async function findIncidentByPullRequest(
     .where(sql`${apps.repoFullName} = ${repoFullName} AND ${incidents.prNumber} = ${prNumber}`)
     .limit(1);
   return row ?? null;
+}
+
+/** Longest detection retention configured across an org's apps (7/30/90 days). */
+export async function orgRetentionDays(tx: Tx, orgId: string): Promise<number> {
+  const rows = await tx.select({ settings: apps.settings }).from(apps).where(eq(apps.orgId, orgId));
+  const days = rows
+    .map((r) => Number((r.settings as { retentionDays?: unknown }).retentionDays ?? 7))
+    .filter((d) => [7, 30, 90].includes(d));
+  return days.length ? Math.max(...days) : 7;
+}
+
+/** Agent session ids (from FixSessionCreated events) created before `cutoff` and not yet deleted. */
+export async function agentSessionsCreatedBefore(
+  tx: Tx,
+  cutoff: Date,
+  limit = 200,
+): Promise<string[]> {
+  const res = await tx.execute(sql`
+    SELECT DISTINCT e.payload->>'sessionId' AS session_id
+    FROM ${domainEvents} e
+    WHERE e.type = 'FixSessionCreated' AND e.created_at < ${cutoff}
+      AND NOT EXISTS (SELECT 1 FROM ${deletedAgentSessions} d WHERE d.session_id = e.payload->>'sessionId')
+    LIMIT ${limit}`);
+  return (res.rows as { session_id: string | null }[])
+    .map((r) => r.session_id)
+    .filter((s): s is string => !!s);
+}
+
+export async function markAgentSessionDeleted(tx: Tx, sessionId: string): Promise<void> {
+  await tx.insert(deletedAgentSessions).values({ sessionId }).onConflictDoNothing();
 }

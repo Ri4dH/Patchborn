@@ -8,6 +8,7 @@ export * from "./fix/pipeline.js";
 export * from "./fix/runner.js";
 export * from "./handlers.js";
 export * from "./jobs/group.js";
+export * from "./jobs/lifecycle.js";
 export * from "./jobs/notify.js";
 export * from "./notify/email.js";
 export * from "./notify/templates.js";

@@ -89,3 +89,9 @@ export const adminAuditLog = pgTable(
   },
   (t) => [index().on(t.createdAt)],
 );
+
+/** Agent sessions already deleted by the retention job (docs/09: code deleted ≤ 7 days). */
+export const deletedAgentSessions = pgTable("deleted_agent_sessions", {
+  sessionId: text().primaryKey(),
+  deletedAt: ts().notNull().defaultNow(),
+});

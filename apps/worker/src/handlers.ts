@@ -8,6 +8,7 @@ import {
 import type { WorkerDeps } from "./deps.js";
 import { handleFixStart } from "./fix/pipeline.js";
 import { handleGroup } from "./jobs/group.js";
+import { handleQuietCheck, handleRetention, handleVerifyDeploy } from "./jobs/lifecycle.js";
 import { handleNotify } from "./jobs/notify.js";
 
 type Handler<Q extends QueueName> = (deps: WorkerDeps, payload: JobPayload<Q>) => Promise<unknown>;
@@ -16,6 +17,9 @@ type Handler<Q extends QueueName> = (deps: WorkerDeps, payload: JobPayload<Q>) =
 export const HANDLERS: { [Q in QueueName]?: Handler<Q> } = {
   [QUEUES.group]: handleGroup,
   [QUEUES.notify]: handleNotify,
+  [QUEUES.verifyDeploy]: handleVerifyDeploy,
+  [QUEUES.quietCheck]: (deps) => handleQuietCheck(deps),
+  [QUEUES.retention]: (deps) => handleRetention(deps),
   [QUEUES.fixStart]: async (deps, payload) => {
     if (!deps.fix) {
       deps.log.info("fix pipeline not configured; skipping", { incidentId: payload.incidentId });

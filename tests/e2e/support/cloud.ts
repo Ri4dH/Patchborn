@@ -26,7 +26,9 @@ export interface Cloud {
 }
 
 /** Postgres + migrations + the real API (in-process) + one tenant with an SDK token. */
-export async function startCloud(): Promise<Cloud> {
+export async function startCloud(
+  opts: { github?: Parameters<typeof buildApi>[0]["github"] } = {},
+): Promise<Cloud> {
   const container: StartedPostgreSqlContainer = await new PostgreSqlContainer(
     "postgres:16-alpine",
   ).start();
@@ -40,6 +42,12 @@ export async function startCloud(): Promise<Cloud> {
     jobs,
     signer: LocalKeySigner.fromPem("k1", key.privatePem),
     env: { ipSaltSecret: "e2e-salt-secret-e2e-salt-secret-00" },
+    ...(opts.github
+      ? {
+          github: opts.github,
+          dashboard: { sessions: { resolve: async () => null }, origin: "http://127.0.0.1" },
+        }
+      : {}),
   });
   await app.listen({ host: "127.0.0.1", port: 0 });
   const port = (app.server.address() as AddressInfo).port;

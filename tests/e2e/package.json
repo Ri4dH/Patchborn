@@ -13,6 +13,7 @@
     "@patchborn/api": "workspace:*",
     "@patchborn/dashboard": "workspace:*",
     "@patchborn/db": "workspace:*",
+    "@patchborn/github": "workspace:*",
     "@patchborn/jobs": "workspace:*",
     "@patchborn/shared": "workspace:*",
     "@patchborn/worker": "workspace:*",
