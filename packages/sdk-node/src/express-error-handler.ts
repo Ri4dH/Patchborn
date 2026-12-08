@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { isPatchbornBlockedError } from "./errors.js";
+import { findBlockedError } from "./errors.js";
 
 type Next = (err?: unknown) => void;
 
@@ -17,12 +17,13 @@ export type ErrorMiddleware = (
  */
 export function expressErrorHandler(): ErrorMiddleware {
   return function patchbornErrorHandler(err, _req, res, next) {
-    if (!isPatchbornBlockedError(err) || res.headersSent) {
+    const blocked = findBlockedError(err);
+    if (blocked === null || res.headersSent) {
       next(err);
       return;
     }
     res.statusCode = 403;
     res.setHeader("content-type", "application/json; charset=utf-8");
-    res.end(JSON.stringify({ error: "blocked", requestId: err.eventId }));
+    res.end(JSON.stringify({ error: "blocked", requestId: blocked.eventId }));
   };
 }

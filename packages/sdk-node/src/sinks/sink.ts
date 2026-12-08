@@ -30,6 +30,8 @@ function operationText(op: Operation): string {
       return op.command;
     case "path":
       return op.paths.join("\u0000");
+    case "url":
+      return op.url;
   }
 }
 

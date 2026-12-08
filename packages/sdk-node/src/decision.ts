@@ -1,18 +1,19 @@
 import { createHash } from "node:crypto";
 import { computeFingerprint, newId, redactInputSnippet, routeKey } from "@patchborn/shared";
-import type { DetectionEvent } from "@patchborn/shared/schemas";
+import type { DetectionEvent, StackFrame } from "@patchborn/shared/schemas";
 import type { Agent } from "./agent.js";
 import type { RequestContext } from "./context/request-context.js";
 import { routeInfo } from "./context/route.js";
 import { type PathOperation, pathDetector } from "./detectors/path.js";
 import { type ShellOperation, shellDetector } from "./detectors/shell.js";
 import { type SqlOperation, sqlDetector } from "./detectors/sql.js";
+import { ssrfDetector, type UrlOperation } from "./detectors/ssrf.js";
 import { type CheckBudget, type DetectionResult, newBudget } from "./detectors/types.js";
 import { getInputs } from "./inputs/index.js";
 import { captureAppFrames } from "./stack/capture.js";
 
 /** Operations a sink hands to the agent (docs/04 §Sinks). Extended by later detectors. */
-export type Operation = SqlOperation | ShellOperation | PathOperation;
+export type Operation = SqlOperation | ShellOperation | PathOperation | UrlOperation;
 
 /** Outcome of inspecting one sink call. */
 export type Decision =
@@ -39,6 +40,8 @@ function runDetector(
       return shellDetector.check(op, inputs, budget);
     case "path":
       return pathDetector.check(op, inputs, budget);
+    case "url":
+      return ssrfDetector.check(op, inputs, budget);
   }
 }
 
@@ -59,8 +62,21 @@ export function inspect(agent: Agent, ctx: RequestContext, sink: string, op: Ope
   const result = runDetector(op, ctx, budget);
   if (budget.aborted) agent.log.debug(`check budget exceeded in ${sink}; allowed`);
   if (result === null) return ALLOW;
+  return decide(agent, ctx, sink, result);
+}
 
-  const appFrames = captureAppFrames();
+/**
+ * Turns a detector result into a decision and event. `frames` overrides stack capture for
+ * checks that run outside the app's stack (SSRF connect-time guard).
+ */
+export function decide(
+  agent: Agent,
+  ctx: RequestContext,
+  sink: string,
+  result: DetectionResult,
+  frames?: StackFrame[],
+): Decision {
+  const appFrames = frames ?? captureAppFrames();
   const appFrame = appFrames[0] ?? null;
   const route = routeInfo(ctx.req);
   const fingerprint = computeFingerprint({

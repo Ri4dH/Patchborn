@@ -11,6 +11,7 @@ const PROTECTED = new Map([
   ["sqli-where-mysql", "sql_injection"],
   ["shell-exec-convert", "shell_injection"],
   ["path-traversal-files", "path_traversal"],
+  ["ssrf-preview-metadata", "ssrf"],
 ]);
 const covered = exploits.filter((e) => PROTECTED.has(e.name));
 const SDK = ["--import", "@patchborn/node/register"];
