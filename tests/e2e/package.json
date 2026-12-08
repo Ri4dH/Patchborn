@@ -11,6 +11,7 @@
   },
   "devDependencies": {
     "@patchborn/api": "workspace:*",
+    "@patchborn/dashboard": "workspace:*",
     "@patchborn/db": "workspace:*",
     "@patchborn/jobs": "workspace:*",
     "@patchborn/shared": "workspace:*",

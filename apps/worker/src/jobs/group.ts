@@ -26,10 +26,7 @@ function worstSeverity(rows: DetectionRow[]): Severity {
 }
 
 function recorded(rows: DetectionRow[]): NewDomainEvent {
-  const last = rows.reduce(
-    (m, r) => (r.occurredAt > m ? r.occurredAt : m),
-    rows[0]?.occurredAt ?? new Date(0),
-  );
+  const last = new Date(Math.max(...rows.map((r) => r.occurredAt.getTime())));
   return {
     type: "DetectionRecorded",
     payload: {

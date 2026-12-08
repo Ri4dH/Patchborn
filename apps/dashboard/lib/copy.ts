@@ -1,0 +1,108 @@
+import type { DetectorId, IncidentStatus, Mode, Severity } from "@patchborn/shared";
+
+/** Plain-language names first, jargon second (docs/02 §Copy guidelines). */
+export const DETECTOR_COPY: Record<DetectorId, { plain: string; name: string }> = {
+  sql_injection: {
+    plain: "Someone tried to make your database run extra commands",
+    name: "SQL injection",
+  },
+  shell_injection: {
+    plain: "Someone tried to run their own commands on your server",
+    name: "Shell injection",
+  },
+  path_traversal: {
+    plain: "Someone tried to read files outside the folder your app allows",
+    name: "Path traversal",
+  },
+  ssrf: {
+    plain: "Someone tried to make your server call an internal address",
+    name: "Server-side request forgery (SSRF)",
+  },
+};
+
+export const STATUS_COPY: Record<
+  IncidentStatus,
+  { label: string; next: string; tone: "red" | "amber" | "blue" | "green" | "slate" }
+> = {
+  open: {
+    label: "Open",
+    next: "Patchborn will try to write a fix if auto-fix is on.",
+    tone: "red",
+  },
+  fixing: {
+    label: "Fix in progress",
+    next: "The fix agent is writing and testing a patch.",
+    tone: "amber",
+  },
+  fix_proposed: { label: "Fix proposed", next: "Review and merge the pull request.", tone: "blue" },
+  fix_merged: { label: "Fix merged", next: "Waiting for the fix to be deployed.", tone: "blue" },
+  verifying: {
+    label: "Verifying",
+    next: "Watching for attacks during the quiet period.",
+    tone: "blue",
+  },
+  resolved: { label: "Resolved", next: "No action needed.", tone: "green" },
+  ignored: { label: "Ignored", next: "Marked as a false positive.", tone: "slate" },
+  needs_human: {
+    label: "Needs you",
+    next: "The agent could not fix this alone; see its notes.",
+    tone: "amber",
+  },
+};
+
+export const SEVERITY_TONE: Record<Severity, "red" | "amber" | "blue" | "slate"> = {
+  critical: "red",
+  high: "amber",
+  medium: "blue",
+  low: "slate",
+};
+
+export function modeLabel(mode: Mode): string {
+  return mode === "block" ? "Blocking" : mode === "monitor" ? "Watching only" : "Off";
+}
+
+/** "3 minutes ago" style relative time. */
+export function timeAgo(iso: string | Date, now: Date = new Date()): string {
+  const t = typeof iso === "string" ? new Date(iso) : iso;
+  const s = Math.round((now.getTime() - t.getTime()) / 1000);
+  if (s < 60) return "just now";
+  const units: [number, string][] = [
+    [60, "minute"],
+    [3600, "hour"],
+    [86400, "day"],
+  ];
+  let out = "";
+  for (const [div, name] of units) {
+    const v = Math.floor(s / div);
+    if (v >= 1) out = `${v} ${name}${v === 1 ? "" : "s"} ago`;
+  }
+  return out;
+}
+
+/** What the timeline shows for each domain event. */
+export function eventCopy(type: string): string {
+  const map: Record<string, string> = {
+    IncidentOpened: "Incident opened",
+    DetectionRecorded: "Attacks recorded",
+    IncidentIgnored: "Marked as false positive",
+    FixAttemptStarted: "Fix attempt started",
+    FixAttemptFailed: "Fix attempt failed",
+    PullRequestOpened: "Pull request opened",
+    PullRequestMerged: "Pull request merged",
+    PullRequestClosed: "Pull request closed without merging",
+    FixDeployed: "Fix deployed",
+    FixIneffective: "Attack seen after the fix: reopened",
+    IncidentResolved: "Resolved",
+    IncidentReopened: "Reopened (regression)",
+    NeedsHuman: "Needs a human",
+    VirtualPatchActivated: "Virtual patch on: this code path is blocked",
+    VirtualPatchLifted: "Virtual patch lifted",
+    FixSessionCreated: "Fix agent session started",
+    FixPatchProduced: "Patch produced",
+    FixPatchRejected: "Patch rejected by safety checks",
+    FixVerified: "Fix verified in a sandbox",
+    FixVerificationFailed: "Fix verification failed",
+    FixCostRecorded: "Fix cost recorded",
+  };
+  return map[type] ?? type;
+}
