@@ -22,7 +22,7 @@ export default defineConfig([
     ...common,
     entry: { index: "src/index.ts", register: "src/register.cjs.ts" },
     format: ["cjs"],
-    dts: false,
+    dts: { entry: { index: "src/index.ts" } },
     clean: false,
   },
 ]);

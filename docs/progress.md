@@ -4,9 +4,9 @@ Source of truth for where the build is. Updated after every task. After a contex
 re-read `CLAUDE.md`, this file and the current milestone in `docs/12-roadmap.md`.
 
 ## Status
-- **Current milestone:** M2 — Remaining detectors
-- **In progress:** M2.5
-- **Next:** after M2.5, see docs/12-roadmap.md
+- **Current milestone:** M3 — Cloud MVP
+- **In progress:** M3.1
+- **Next:** after M3.1, see docs/12-roadmap.md
 - **Blocked / pending external:** M0.3 "green on main" pending a GitHub remote (runs
   locally via `pnpm ci:local`).
 
@@ -30,7 +30,8 @@ re-read `CLAUDE.md`, this file and the current milestone in `docs/12-roadmap.md`
 | M2.1 | 1029942 | shell lexer+detector, child_process sinks, corpora, e2e /convert blocked; ADR-0007 |
 | M2.2 | e698f84 | path detector, fs/fs.promises/streams sinks, corpora, e2e /files blocked, static bench ratio 1.01; ADR-0008 |
 | M2.3 | 742bece | SSRF detector, http/https/fetch, dns+net connect guard, rebinding test, e2e /preview blocked; ADR-0009 |
-| M2.4 | (this commit) | compat matrix 28/28 on Node 22+24 (CJS/ESM × Express 4/5); CI jobs |
+| M2.4 | b06a4b1 | compat matrix 28/28 on Node 22+24 (CJS/ESM × Express 4/5); CI jobs |
+| M2.5 | (this commit) | publish-ready SDK 0.1.0-beta.0, pack:verify (quickstart 403 in ~5s), release workflow; not published (ADR-0010) |
 
 ## Reports
 - [M0](reports/M0.md)

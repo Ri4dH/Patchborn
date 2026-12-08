@@ -1,0 +1,40 @@
+# Publishes @patchborn/node to npm with provenance (docs/09 T1). Manual only: run it from
+# the Actions tab and approve the `npm-publish` environment (required reviewers). Uses npm
+# trusted publishing (OIDC), so no npm token is stored in GitHub.
+name: release-sdk
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: npm dist-tag
+        required: true
+        default: beta
+        type: choice
+        options: [beta, latest]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: npm-publish
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write # npm provenance + trusted publishing
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+          registry-url: https://registry.npmjs.org
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint && pnpm build && pnpm test
+      - run: pnpm --filter @patchborn/node pack:verify
+      - name: Publish
+        working-directory: packages/sdk-node
+        run: pnpm publish --no-git-checks --access public --tag "${{ inputs.tag }}" --provenance

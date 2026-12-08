@@ -1,15 +1,34 @@
 {
   "name": "@patchborn/node",
-  "version": "0.0.0",
-  "private": true,
-  "description": "Patchborn runtime protection SDK for Node.js",
+  "version": "0.1.0-beta.0",
+  "description": "Runtime protection SDK for Node.js: blocks SQL, shell, path traversal and SSRF attacks at the sink.",
+  "license": "MIT",
+  "keywords": [
+    "security",
+    "appsec",
+    "rasp",
+    "sql-injection",
+    "ssrf",
+    "express",
+    "waf"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/patchborn/patchborn.git",
+    "directory": "packages/sdk-node"
+  },
   "type": "module",
   "sideEffects": true,
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js",
-      "require": "./dist/index.cjs"
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
     },
     "./register": {
       "import": "./dist/register.js",
@@ -18,17 +37,25 @@
     "./package.json": "./package.json"
   },
   "files": [
-    "dist"
+    "dist",
+    "README.md",
+    "LICENSE"
   ],
   "engines": {
     "node": "^22.18.0 || ^24.11.0"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true,
+    "tag": "beta"
   },
   "scripts": {
     "build": "tsup",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "test:integration": "vitest run -c vitest.integration.config.ts",
-    "bench": "vitest run -c vitest.bench.config.ts"
+    "bench": "vitest run -c vitest.bench.config.ts",
+    "pack:verify": "node ../../scripts/verify-sdk-pack.mjs"
   },
   "dependencies": {
     "import-in-the-middle": "3.7.1",
