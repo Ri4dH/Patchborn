@@ -1,0 +1,17 @@
+{
+  "name": "e2e",
+  "version": "0.0.0",
+  "private": true,
+  "description": "End-to-end protection tests and exploit scripts (docs/11)",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test:e2e": "vitest run",
+    "exploit": "node exploits/run.ts"
+  },
+  "devDependencies": {
+    "@testcontainers/postgresql": "12.2.2",
+    "testcontainers": "12.2.2",
+    "vulnerable-express": "workspace:*"
+  }
+}

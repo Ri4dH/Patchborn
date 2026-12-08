@@ -1,0 +1,23 @@
+{
+  "name": "vulnerable-express",
+  "version": "0.0.0",
+  "private": true,
+  "description": "DELIBERATELY VULNERABLE Express app for Patchborn tests and demos. Never deploy or expose it.",
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "start": "node --enable-source-maps dist/server.js",
+    "db:up": "docker compose up -d --wait",
+    "db:down": "docker compose down -v"
+  },
+  "dependencies": {
+    "express": "5.3.0",
+    "mysql2": "3.26.1",
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@types/express": "5.0.6",
+    "@types/pg": "8.23.1"
+  }
+}
