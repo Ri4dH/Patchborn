@@ -1,6 +1,8 @@
 import { randomBytes } from "node:crypto";
 import { DETECTOR_IDS, type DetectorId, type Mode, ulid } from "@patchborn/shared";
+import type { DetectionEvent } from "@patchborn/shared/schemas";
 import type { EnvSettings } from "./config/env.js";
+import { detectGitSha } from "./config/git-sha.js";
 import { Logger } from "./util/log.js";
 import { SDK_VERSION } from "./version.js";
 
@@ -79,10 +81,31 @@ export class Agent {
   /** Random per-process salt used until the cloud delivers the org salt. */
   readonly localSalt = randomBytes(16).toString("hex");
   config: EffectiveConfig;
+  /** Deployed commit, detected once at startup. */
+  readonly gitSha: string;
+  private readonly listeners = new Set<(event: DetectionEvent) => void>();
 
   constructor(readonly env: EnvSettings) {
     this.log = new Logger(env.debug);
     this.config = defaultConfig(env.modeOverride);
+    this.gitSha = detectGitSha(env.gitShaOverride);
+  }
+
+  /** Subscribes to detection events (reporter, local log, @patchborn/testing). */
+  onDetection(listener: (event: DetectionEvent) => void): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
+  /** Delivers an event to every listener; a throwing listener is counted, never rethrown. */
+  emitDetection(event: DetectionEvent): void {
+    for (const l of this.listeners) {
+      try {
+        l(event);
+      } catch (err) {
+        this.internalError("detection listener", err);
+      }
+    }
   }
 
   /** False when the cloud kill switch is on: every wrapper passes straight through. */

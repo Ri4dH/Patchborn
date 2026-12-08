@@ -1,5 +1,7 @@
 import type { Agent } from "./agent.js";
 import type { LibraryPatch } from "./hooks/libraries.js";
+import { mysql2Patch } from "./sinks/mysql2.js";
+import { pgPatch, pgPoolPatch } from "./sinks/pg.js";
 import { expressPatch } from "./sources/express.js";
 import { httpServerPatch } from "./sources/http-server.js";
 
@@ -13,4 +15,9 @@ export interface CorePatch {
 export const CORE_PATCHES: readonly CorePatch[] = [httpServerPatch];
 
 /** Library patches, applied when the library is first loaded (CJS or ESM). */
-export const LIBRARY_PATCHES: readonly LibraryPatch[] = [expressPatch];
+export const LIBRARY_PATCHES: readonly LibraryPatch[] = [
+  expressPatch,
+  pgPatch,
+  pgPoolPatch,
+  mysql2Patch,
+];

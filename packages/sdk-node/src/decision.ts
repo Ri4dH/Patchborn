@@ -1,0 +1,109 @@
+import { createHash } from "node:crypto";
+import { computeFingerprint, newId, redactInputSnippet, routeKey } from "@patchborn/shared";
+import type { DetectionEvent } from "@patchborn/shared/schemas";
+import type { Agent } from "./agent.js";
+import type { RequestContext } from "./context/request-context.js";
+import { routeInfo } from "./context/route.js";
+import { type SqlOperation, sqlDetector } from "./detectors/sql.js";
+import type { CheckBudget, DetectionResult } from "./detectors/types.js";
+import { getInputs } from "./inputs/index.js";
+import { captureAppFrames } from "./stack/capture.js";
+
+/** Operations a sink hands to the agent (docs/04 §Sinks). Extended by later detectors. */
+export type Operation = SqlOperation;
+
+/** Outcome of inspecting one sink call. */
+export type Decision =
+  | { action: "allow" }
+  | { action: "detect"; event: DetectionEvent }
+  | { action: "block"; event: DetectionEvent };
+
+export const ALLOW: Decision = { action: "allow" };
+
+/** Per-check time budget (docs/09 T9): abort → allow. */
+const CHECK_BUDGET_MS = 5;
+
+function runDetector(
+  op: Operation,
+  ctx: RequestContext,
+  budget: CheckBudget,
+): DetectionResult | null {
+  const inputs = getInputs(ctx);
+  if (inputs.length === 0) return null;
+  switch (op.kind) {
+    case "sql":
+      return sqlDetector.check(op, inputs, budget);
+  }
+}
+
+function hashIp(ctx: RequestContext, salt: string | null): string | null {
+  const ip = ctx.req.socket?.remoteAddress;
+  if (!salt || !ip) return null;
+  return createHash("sha256")
+    .update(ip + salt)
+    .digest("hex");
+}
+
+/**
+ * Decision logic (docs/04 §Decision logic): run the detector, compute the fingerprint,
+ * resolve the mode (virtual patches force block), build and emit the event.
+ */
+export function inspect(agent: Agent, ctx: RequestContext, sink: string, op: Operation): Decision {
+  const budget: CheckBudget = { deadline: performance.now() + CHECK_BUDGET_MS, aborted: false };
+  const result = runDetector(op, ctx, budget);
+  if (budget.aborted) agent.log.debug(`check budget exceeded in ${sink}; allowed`);
+  if (result === null) return ALLOW;
+
+  const appFrames = captureAppFrames();
+  const appFrame = appFrames[0] ?? null;
+  const route = routeInfo(ctx.req);
+  const fingerprint = computeFingerprint({
+    detector: result.detector,
+    sink,
+    appFrameFile: appFrame?.file ?? null,
+    appFrameFunction: appFrame?.function ?? null,
+    routeTemplate: routeKey(route.method, route.template),
+  });
+  const mode = agent.modeFor(result.detector, fingerprint);
+  if (mode === "off") return ALLOW;
+  const blocked = mode === "block";
+
+  const event: DetectionEvent = {
+    type: "detection",
+    id: newId("det"),
+    at: new Date().toISOString(),
+    detector: result.detector,
+    decision: blocked ? "blocked" : "detected",
+    reason: result.reason,
+    severity: result.severity,
+    confidence: result.confidence,
+    fingerprint,
+    virtualPatch: blocked && agent.config.virtualPatches.has(fingerprint),
+    sink,
+    route,
+    input: {
+      source: result.input.source,
+      path: result.input.path.slice(0, 200),
+      snippet: redactInputSnippet(result.input.value),
+    },
+    operationSnippet: result.operationSnippet,
+    appFrame,
+    appFrames: appFrames.slice(0, 10),
+    gitSha: agent.gitSha,
+    ipHash: hashIp(ctx, agent.config.ipHashSalt),
+    userIdHash: ctx.userIdHash,
+    probeRunId: null,
+  };
+
+  agent.counters.detections++;
+  if (blocked) {
+    agent.counters.blocks++;
+    ctx.blocked = true;
+  }
+  // one event per fingerprint per request; "detected" events are sampled
+  ctx.reported ??= new Set();
+  const first = !ctx.reported.has(fingerprint);
+  ctx.reported.add(fingerprint);
+  if (first && (blocked || Math.random() < agent.config.sampleRate)) agent.emitDetection(event);
+  return blocked ? { action: "block", event } : { action: "detect", event };
+}
