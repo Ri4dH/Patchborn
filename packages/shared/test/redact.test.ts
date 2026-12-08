@@ -1,5 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import { BRAND } from "../src/brand.js";
 import {
   INPUT_SNIPPET_MAX,
   OPERATION_SNIPPET_MAX,
@@ -7,6 +8,13 @@ import {
   redactInputSnippet,
   redactOperationSnippet,
 } from "../src/redact.js";
+
+/**
+ * Fake credentials are assembled at runtime so no credential-shaped literal exists in the
+ * repository (keeps secret scanners and push protection quiet).
+ */
+const fake = (...parts: string[]): string => parts.join("");
+const ALNUM24 = "a1B2c3D4e5F6g7H8i9J0k1L2";
 
 describe("redact: masking rules (docs/09)", () => {
   it("masks emails as e***@d***.tld", () => {
@@ -72,6 +80,87 @@ describe("redact: masking rules (docs/09)", () => {
   });
 });
 
+describe("redact: named credential formats (ADR-0003)", () => {
+  const cases: [string, string][] = [
+    ["AWS access key id", fake("AK", "IA", "IOSFODNN7EXAMPLE")],
+    ["AWS temporary key id", fake("AS", "IA", "Y34FZKBOKMUTVV7A")],
+    ["GitHub classic token", fake("gh", "p_", ALNUM24, "abcdefghijkl")],
+    ["GitHub app token", fake("gh", "s_", ALNUM24, "abcdefghijkl")],
+    ["GitHub fine-grained token", fake("github", "_pat_", "11ABCDEFG0", "_", ALNUM24, ALNUM24)],
+    ["Stripe live secret key", fake("sk", "_live_", ALNUM24)],
+    ["Stripe test secret key", fake("sk", "_test_", ALNUM24)],
+    ["Stripe restricted key", fake("rk", "_live_", ALNUM24)],
+    ["Slack bot token", fake("xo", "xb-", "1234567890-1234567890-", "abcdefghijklmnopqrstuvwx")],
+    ["Slack user token", fake("xo", "xp-", "1234567890-abcdefghij")],
+    ["Patchborn live token", fake(BRAND.tokenPrefixLive, ALNUM24)],
+    ["Patchborn test token", fake(BRAND.tokenPrefixTest, "abcdefghijklmnop")],
+  ];
+
+  it.each(cases)("masks a %s", (_name, token) => {
+    expect(redact(`x ${token} y`)).toBe("x [secret] y");
+    expect(redact(`?q=${token}&z=1`)).toBe("?q=[secret]&z=1");
+  });
+
+  it.each(cases)("does not leave a tail of a %s that is followed by token characters", (_n, t) => {
+    expect(redact(`${t}EXTRA/tail==`)).toBe("[secret]");
+  });
+
+  it("masks short named tokens that the entropy heuristic alone would miss", () => {
+    const short = fake(BRAND.tokenPrefixLive, "abcdefgh");
+    expect(short.length).toBeLessThan(32);
+    expect(redact(short)).toBe("[secret]");
+    expect(redact(fake("sk", "_live_", "abcdefgh"))).toBe("[secret]");
+  });
+
+  it("masks JWTs in headers and query strings", () => {
+    const jwt = fake("eyJ", "hbGciOiJIUzI1NiJ9", ".", "eyJzdWIiOiIxIn0", ".", "sig_-Z9");
+    expect(redact(`authorization: Bearer ${jwt}`)).toBe("authorization: Bearer [jwt]");
+    expect(redact(`?t=${jwt}`)).toBe("?t=[jwt]");
+  });
+
+  it("masks PEM private-key blocks, including RSA/EC/OpenSSH variants", () => {
+    for (const kind of ["", "RSA ", "EC ", "OPENSSH ", "ENCRYPTED "]) {
+      const pem = fake(
+        "-----BEGIN ",
+        kind,
+        "PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASC\nabc+/def==\n-----END ",
+        kind,
+        "PRIVATE KEY-----",
+      );
+      expect(redact(`key: ${pem} done`)).toBe("key: [private-key] done");
+    }
+  });
+
+  it("masks an unterminated PEM block (snippet cut mid-key) to the end", () => {
+    const pem = fake("-----BEGIN ", "PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEF");
+    expect(redact(`x ${pem}`)).toBe("x [private-key]");
+  });
+
+  it("masks hex runs of 32+ chars in either case", () => {
+    expect(redact("a".repeat(0) + "DEADBEEF".repeat(4))).toBe("[secret]");
+    expect(redact("deadbeef".repeat(5))).toBe("[secret]");
+  });
+
+  it("masks long lower-case base64/base64url runs that contain digits", () => {
+    expect(redact("tok q7k2m9x4w8p3n6r1t5v0z2b4c6d8f0g1h3")).toBe("tok [secret]");
+    expect(redact("abc_def-0123ghij_klmn-4567opqr_stuv89")).toBe("[secret]");
+  });
+
+  it("keeps long lower-case words, slugs and paths without digits readable", () => {
+    const slug = "this-is-a-very-long-blog-post-title-slug";
+    expect(redact(slug)).toBe(slug);
+    const p = "../../../../../../var/www/application/config/secrets";
+    expect(redact(p)).toBe(p);
+  });
+
+  it("never leaves a named token readable after truncation", () => {
+    const token = fake("gh", "p_", ALNUM24, "abcdefghijkl");
+    const out = redactInputSnippet(`${"a ".repeat(124)}${token}`);
+    expect(out).not.toContain("ghp_");
+    expect(out).not.toContain(ALNUM24.slice(0, 8));
+  });
+});
+
 describe("redact: truncation", () => {
   it("limits input snippets to 256 chars with an ellipsis", () => {
     const out = redactInputSnippet("ab ".repeat(200));
@@ -106,6 +195,13 @@ const fragments = fc.constantFrom(
   "4111 1111 1111 1111",
   "0123456789abcdef",
   "AbC123+/",
+  "ghp_",
+  "sk_live_",
+  "xoxb-",
+  "AKIA",
+  "-----BEGIN PRIVATE KEY-----",
+  "-----END PRIVATE KEY-----",
+  "q7k2m9x4w8p3",
   "=",
   " ",
   "'",
@@ -142,6 +238,9 @@ describe("redact: properties", () => {
       "1 ".repeat(32768),
       "password=".repeat(7282),
       "A1".repeat(32768),
+      "-----BEGIN PRIVATE KEY-----".repeat(2400),
+      "ghp_".repeat(16384),
+      "xoxb-".repeat(13000),
     ];
     for (const s of inputs) {
       const start = performance.now();

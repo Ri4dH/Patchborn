@@ -7,6 +7,8 @@
  * {@link MAX_SCAN_CHARS} before masking.
  */
 
+import { BRAND } from "./brand.js";
+
 /** Maximum length of a redacted input snippet. */
 export const INPUT_SNIPPET_MAX = 256;
 /** Maximum length of a redacted operation snippet (window around the occurrence). */
@@ -25,6 +27,40 @@ const CARD_RE = /\b(?:\d[ -]?){12,18}\d\b/g;
 const SECRET_RUN_RE = /[A-Za-z0-9+/=_-]{32,}/g;
 const HEX_RE = /^[0-9a-fA-F]+$/;
 
+function escapeRe(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/** Trailing token characters swallowed by a named prefix so no tail is left unmasked. */
+const TAIL = "[A-Za-z0-9+/=_-]*";
+
+/**
+ * Well-known credential formats, masked by their prefix so they never depend on the
+ * entropy heuristic (ADR-0003). Each pattern also swallows the rest of the token run.
+ */
+const NAMED_SECRET_RE = new RegExp(
+  [
+    // AWS access key ids (long-term and temporary)
+    `\\b(?:AKIA|ASIA|ABIA|ACCA|AGPA|AIDA|AIPA|ANPA|ANVA|AROA|APKA)[0-9A-Z]{16}${TAIL}`,
+    // GitHub tokens: classic, OAuth, user-to-server, server-to-server, refresh, fine-grained
+    `\\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}${TAIL}`,
+    `\\bgithub_pat_[A-Za-z0-9_]{20,}${TAIL}`,
+    // Stripe secret, restricted and publishable keys, webhook secrets
+    `\\b(?:sk|rk|pk)_(?:live|test)_[A-Za-z0-9]{8,}${TAIL}`,
+    `\\bwhsec_[A-Za-z0-9]{16,}${TAIL}`,
+    // Slack tokens (bot, user, app, refresh, config)
+    `\\bxox[abeposr]-[A-Za-z0-9-]{8,}${TAIL}`,
+    // Our own SDK tokens
+    `${escapeRe(BRAND.tokenPrefixLive)}[A-Za-z0-9_-]{8,}${TAIL}`,
+    `${escapeRe(BRAND.tokenPrefixTest)}[A-Za-z0-9_-]{8,}${TAIL}`,
+  ].join("|"),
+  "g",
+);
+
+/** PEM private-key blocks; an unterminated block (cut snippet) is masked to the end. */
+const PEM_PRIVATE_KEY_RE =
+  /-----BEGIN[A-Z ]{0,40}PRIVATE KEY-----[\s\S]*?(?:-----END[A-Z ]{0,40}PRIVATE KEY-----|$)/g;
+
 function luhnValid(digits: string): boolean {
   let sum = 0;
   let double = false;
@@ -40,17 +76,29 @@ function luhnValid(digits: string): boolean {
   return sum % 10 === 0;
 }
 
+/**
+ * Entropy heuristic for runs of >= 32 base64/base64url characters (ADR-0003):
+ * hex runs; runs mixing upper case, lower case and digits (base64); and runs of
+ * lower-case letters with digits and no `/` (base64url tokens). Paths without digits and
+ * plain words stay readable so attack evidence survives.
+ */
 function looksLikeSecret(run: string): boolean {
   if (HEX_RE.test(run)) return true;
-  return /[A-Z]/.test(run) && /[a-z]/.test(run) && /[0-9]/.test(run);
+  const upper = /[A-Z]/.test(run);
+  const lower = /[a-z]/.test(run);
+  const digit = /[0-9]/.test(run);
+  if (upper && lower && digit) return true;
+  return !upper && lower && digit && !run.includes("/");
 }
 
 /**
- * Masks emails, JWTs, long hex/base64 secrets, card numbers and password/token/api_key
- * values. Does not truncate. Input must be bounded by the caller (see module docs).
+ * Masks private-key blocks, well-known credential formats, emails, JWTs, long hex/base64
+ * secrets, card numbers and password/token/api_key values. Does not truncate. Input must be bounded by the caller (see module docs).
  */
 export function redact(text: string): string {
   return text
+    .replace(PEM_PRIVATE_KEY_RE, "[private-key]")
+    .replace(NAMED_SECRET_RE, "[secret]")
     .replace(JWT_RE, "[jwt]")
     .replace(KEY_VALUE_RE, (_m, key: string) => `${key}[redacted]`)
     .replace(
