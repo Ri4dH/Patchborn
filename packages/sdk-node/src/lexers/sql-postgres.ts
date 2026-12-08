@@ -1,4 +1,4 @@
-import { lexSql, type SqlDialect, type SqlToken } from "./sql-lexer.js";
+import { lexSql, type SqlDialect, type SqlTokens } from "./sql-lexer.js";
 
 /**
  * PostgreSQL dialect: `'…'` with `''` escapes (standard_conforming_strings on), `E'…'` with
@@ -19,6 +19,6 @@ export const POSTGRES: SqlDialect = {
 };
 
 /** Tokenizes a PostgreSQL statement. Never throws. */
-export function lexPostgres(text: string): SqlToken[] {
+export function lexPostgres(text: string): SqlTokens {
   return lexSql(text, POSTGRES);
 }

@@ -1,7 +1,7 @@
 import { redactOperationSnippet } from "@patchborn/shared";
 import type { UserInput } from "../inputs/types.js";
 import { LruCache } from "../lexers/cache.js";
-import type { SqlToken } from "../lexers/sql-lexer.js";
+import { type SqlToken, type SqlTokens, tokenType } from "../lexers/sql-lexer.js";
 import { lexMysql } from "../lexers/sql-mysql.js";
 import { lexPostgres } from "../lexers/sql-postgres.js";
 import {
@@ -21,11 +21,11 @@ export interface SqlOperation {
 
 const MAX_CACHED_TEXT = 8192;
 const caches = {
-  postgres: new LruCache<SqlToken[]>(500),
-  mysql: new LruCache<SqlToken[]>(500),
+  postgres: new LruCache<SqlTokens>(500),
+  mysql: new LruCache<SqlTokens>(500),
 };
 
-function tokenize(op: SqlOperation): SqlToken[] {
+function tokenize(op: SqlOperation): SqlTokens {
   const cache = caches[op.dialect];
   const hit = cache.get(op.text);
   if (hit) return hit;
@@ -35,19 +35,20 @@ function tokenize(op: SqlOperation): SqlToken[] {
 }
 
 /** Non-whitespace tokens overlapping `[s, e)` (tokens are sorted and contiguous). */
-function covering(tokens: SqlToken[], s: number, e: number): SqlToken[] {
+function covering(tokens: SqlTokens, s: number, e: number): SqlToken[] {
   let lo = 0;
-  let hi = tokens.length;
+  let hi = tokens.count;
   while (lo < hi) {
     const mid = (lo + hi) >> 1;
-    if ((tokens[mid] as SqlToken).end <= s) lo = mid + 1;
+    if ((tokens.end[mid] as number) <= s) lo = mid + 1;
     else hi = mid;
   }
   const out: SqlToken[] = [];
-  for (let i = lo; i < tokens.length; i++) {
-    const t = tokens[i] as SqlToken;
-    if (t.start >= e) break;
-    if (t.type !== "whitespace") out.push(t);
+  for (let i = lo; i < tokens.count; i++) {
+    const start = tokens.start[i] as number;
+    if (start >= e) break;
+    const type = tokenType(tokens, i);
+    if (type !== "whitespace") out.push({ type, start, end: tokens.end[i] as number });
   }
   return out;
 }
@@ -185,7 +186,7 @@ export const sqlDetector: Detector<SqlOperation> = {
     budget?: CheckBudget,
   ): DetectionResult | null {
     const text = op.text;
-    let tokens: SqlToken[] | null = null;
+    let tokens: SqlTokens | null = null;
     for (const input of inputs) {
       const value = input.value;
       if (value.length === 0 || !text.includes(value)) continue; // fast filter

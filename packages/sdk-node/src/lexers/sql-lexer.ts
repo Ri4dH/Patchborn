@@ -16,10 +16,53 @@ export type SqlTokenType =
   | "whitespace"
   | "unknown";
 
+/** Token type names, indexed by the packed type code. */
+export const SQL_TOKEN_TYPES: readonly SqlTokenType[] = [
+  "keyword_or_identifier",
+  "quoted_identifier",
+  "string",
+  "number",
+  "operator",
+  "punctuation",
+  "comment",
+  "placeholder",
+  "whitespace",
+  "unknown",
+];
+const CODE: Record<SqlTokenType, number> = Object.fromEntries(
+  SQL_TOKEN_TYPES.map((t, i) => [t, i]),
+) as Record<SqlTokenType, number>;
+
+/** One token, for tests and debugging. The hot path uses {@link SqlTokens}. */
 export interface SqlToken {
   type: SqlTokenType;
   start: number;
   end: number;
+}
+
+/**
+ * Packed tokens (struct of arrays): no per-token allocation, which keeps adversarial
+ * inputs with one token per character fast.
+ */
+export interface SqlTokens {
+  count: number;
+  type: Uint8Array;
+  start: Uint32Array;
+  end: Uint32Array;
+}
+
+/** Token type of packed token `i`. */
+export function tokenType(t: SqlTokens, i: number): SqlTokenType {
+  return SQL_TOKEN_TYPES[t.type[i] as number] as SqlTokenType;
+}
+
+/** Unpacks tokens into objects (tests, debugging). */
+export function toTokenList(t: SqlTokens): SqlToken[] {
+  const out: SqlToken[] = [];
+  for (let i = 0; i < t.count; i++) {
+    out.push({ type: tokenType(t, i), start: t.start[i] as number, end: t.end[i] as number });
+  }
+  return out;
 }
 
 /** Dialect switches; see sql-postgres.ts and sql-mysql.ts. */
@@ -46,8 +89,16 @@ export interface SqlDialect {
   questionPlaceholder: boolean;
 }
 
-const OPERATOR_CHARS = new Set("+-*/<>=~!@#%^&|`?".split(""));
-const PUNCTUATION_CHARS = new Set("(),;[].:{}".split(""));
+/** Character classes for ASCII, indexed by char code (faster than Set lookups). */
+const OPERATOR = 1;
+const PUNCTUATION = 2;
+const CLASS = new Uint8Array(128);
+for (const ch of "+-*/<>=~!@#%^&|`?") CLASS[ch.charCodeAt(0)] = OPERATOR;
+for (const ch of "(),;[].:{}") CLASS[ch.charCodeAt(0)] = PUNCTUATION;
+
+function charClass(c: number): number {
+  return c < 128 ? (CLASS[c] as number) : 0;
+}
 
 function isWhitespace(c: number): boolean {
   return c === 32 || (c >= 9 && c <= 13);
@@ -136,13 +187,21 @@ function scanNumber(text: string, i: number): number {
 }
 
 /** Tokenizes `text` with the given dialect. Total and linear-time. */
-export function lexSql(text: string, d: SqlDialect): SqlToken[] {
-  const tokens: SqlToken[] = [];
+export function lexSql(text: string, d: SqlDialect): SqlTokens {
   const n = text.length;
+  const tokens: SqlTokens = {
+    count: 0,
+    type: new Uint8Array(n),
+    start: new Uint32Array(n),
+    end: new Uint32Array(n),
+  };
   let i = 0;
   let execDepth = 0; // inside MySQL /*! … */ executable comments
   const push = (type: SqlTokenType, end: number): void => {
-    tokens.push({ type, start: i, end });
+    const k = tokens.count++;
+    tokens.type[k] = CODE[type];
+    tokens.start[k] = i;
+    tokens.end[k] = end;
     i = end;
   };
 
@@ -239,26 +298,32 @@ export function lexSql(text: string, d: SqlDialect): SqlToken[] {
       push("keyword_or_identifier", j);
       continue;
     }
-    const ch = text.charAt(i);
     if (c === 58 && next === 58) {
       push("operator", i + 2); // Postgres cast
       continue;
     }
-    if (PUNCTUATION_CHARS.has(ch)) {
+    const cls = charClass(c);
+    if (cls === PUNCTUATION) {
       push("punctuation", i + 1);
       continue;
     }
-    if (OPERATOR_CHARS.has(ch) && !(ch === "#" && d.hashComments)) {
+    if (cls === OPERATOR && !(c === 35 && d.hashComments)) {
       let j = i + 1;
       while (j < n) {
-        const o = text.charAt(j);
-        if (!OPERATOR_CHARS.has(o)) break;
-        // never swallow a comment start into an operator
-        if ((o === "-" && text.charAt(j + 1) === "-") || (o === "/" && text.charAt(j + 1) === "*"))
+        const o = text.charCodeAt(j);
+        if (charClass(o) !== OPERATOR) break;
+        const o2 = text.charCodeAt(j + 1);
+        // never swallow a comment start, placeholder or executable-comment end
+        if (
+          o === 45 &&
+          o2 === 45 &&
+          (!d.dashDashNeedsSpace || j + 2 >= n || text.charCodeAt(j + 2) <= 32)
+        )
           break;
-        if (o === "#" && d.hashComments) break;
-        if (o === "?" && d.questionPlaceholder) break;
-        if (o === "*" && text.charAt(j + 1) === "/" && execDepth > 0) break;
+        if (o === 47 && o2 === 42) break;
+        if (o === 35 && d.hashComments) break;
+        if (o === 63 && d.questionPlaceholder) break;
+        if (o === 42 && o2 === 47 && execDepth > 0) break;
         j++;
       }
       push("operator", j);

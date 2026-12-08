@@ -1,4 +1,4 @@
-import { lexSql, type SqlDialect, type SqlToken } from "./sql-lexer.js";
+import { lexSql, type SqlDialect, type SqlTokens } from "./sql-lexer.js";
 
 /**
  * MySQL dialect: `'…'` and `"…"` strings with backslash escapes and doubled quotes,
@@ -19,6 +19,6 @@ export const MYSQL: SqlDialect = {
 };
 
 /** Tokenizes a MySQL statement. Never throws. */
-export function lexMysql(text: string): SqlToken[] {
+export function lexMysql(text: string): SqlTokens {
   return lexSql(text, MYSQL);
 }
