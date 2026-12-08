@@ -5,8 +5,8 @@ re-read `CLAUDE.md`, this file and the current milestone in `docs/12-roadmap.md`
 
 ## Status
 - **Current milestone:** M4 — Fix agent
-- **In progress:** M4.6
-- **Next:** after M4.6, see docs/12-roadmap.md
+- **In progress:** M4.7
+- **Next:** after M4.7, see docs/12-roadmap.md
 - **Blocked / pending external:** M0.3 "green on main" pending a GitHub remote (runs
   locally via `pnpm ci:local`).
 
@@ -44,7 +44,8 @@ re-read `CLAUDE.md`, this file and the current milestone in `docs/12-roadmap.md`
 | M4.2 | fef9f07 | agents/ fixer+verifier+fix-env for ant apply (dry-run by default), pinned-version config, file validation tests; nothing applied |
 | M4.3 | c5b1e66 | FixRunner interface, ManagedAgentsRunner (pinned versions, budget, outcome, read-only repo, deny asks, reconnect/backlog drain, outputs, retention delete), FakeFixRunner; live run pending credentials; ADR-0016 |
 | M4.4 | 36aca10 | job bundle: project/runner detection, incident.json with defused untrusted markers, playbooks, outcome+rubric, verify.sh per runner (snapshots, bash -n) |
-| M4.5 | (this commit) | strict diff parser/applier (git round-trip + property tests), validatePatch with all docs/07 checks, 25 adversarial cases; ADR-0017 |
+| M4.5 | a40a179 | strict diff parser/applier (git round-trip + property tests), validatePatch with all docs/07 checks, 25 adversarial cases; ADR-0017 |
+| M4.6 | (this commit) | verdict logic (codes cross-checked with logs, baseline subset rule, per-runner failing-test parsing); verify.sh executed for real on a temp repo |
 
 ## Reports
 - [M0](reports/M0.md)
