@@ -10,6 +10,10 @@ export const WorkerEnvSchema = z.object({
   EMAIL_FROM: z.string().min(3).default("alerts@localhost"),
   DASHBOARD_ORIGIN: z.string().url().default("http://localhost:3000"),
   SENTRY_DSN: z.string().optional(),
+  GITHUB_APP_ID: z.string().optional(),
+  GITHUB_APP_PRIVATE_KEY: z.string().optional(),
+  /** Wall-clock cap per agent session, minutes. */
+  FIX_SESSION_TIMEOUT_MIN: z.coerce.number().int().min(5).max(180).default(60),
   NODE_ENV: z.string().default("development"),
 });
 export type WorkerEnv = z.infer<typeof WorkerEnvSchema>;

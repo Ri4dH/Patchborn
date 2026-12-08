@@ -1,8 +1,14 @@
 /** Worker process entry: `node dist/main.js` (docs/06 §Worker jobs). */
+
+import Anthropic from "@anthropic-ai/sdk";
 import { createDb, system, withSystem } from "@patchborn/db";
+import { OctokitGitHubApp } from "@patchborn/github";
 import { PgBossJobQueue, QUEUES, type QueueName } from "@patchborn/jobs";
 import { consoleLog, type WorkerDeps } from "./deps.js";
 import { loadWorkerEnv } from "./env.js";
+import { loadFixAgentConfig } from "./fix/config.js";
+import { unlimitedQuota } from "./fix/context.js";
+import { ManagedAgentsRunner } from "./fix/managed-agents-runner.js";
 import { HANDLERS, runJob } from "./handlers.js";
 import { LogEmailSender, ResendEmailSender } from "./notify/email.js";
 import { initSentry } from "./sentry.js";
@@ -20,6 +26,21 @@ const deps: WorkerDeps = {
     : new LogEmailSender(),
   dashboardOrigin: env.DASHBOARD_ORIGIN,
 };
+
+// fix pipeline: only when agents are applied (ant apply) and a GitHub App is configured
+const fixConfig = loadFixAgentConfig(process.env);
+if (fixConfig && env.GITHUB_APP_ID && env.GITHUB_APP_PRIVATE_KEY) {
+  deps.fix = {
+    runner: new ManagedAgentsRunner(new Anthropic(), fixConfig),
+    github: new OctokitGitHubApp({
+      appId: env.GITHUB_APP_ID,
+      privateKey: env.GITHUB_APP_PRIVATE_KEY.replace(/\\n/g, "\n"),
+    }),
+    config: fixConfig,
+    quota: unlimitedQuota,
+    sessionTimeoutMs: env.FIX_SESSION_TIMEOUT_MIN * 60_000,
+  };
+}
 
 const report = initSentry(env.SENTRY_DSN, "worker", env.NODE_ENV);
 for (const name of Object.keys(HANDLERS) as QueueName[]) {

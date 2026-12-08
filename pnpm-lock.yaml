@@ -97,6 +97,9 @@ importers:
       '@patchborn/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@patchborn/github':
+        specifier: workspace:*
+        version: link:../../packages/github
       '@patchborn/jobs':
         specifier: workspace:*
         version: link:../../packages/jobs

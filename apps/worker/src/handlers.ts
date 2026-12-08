@@ -6,6 +6,7 @@ import {
   type QueueName,
 } from "@patchborn/jobs";
 import type { WorkerDeps } from "./deps.js";
+import { handleFixStart } from "./fix/pipeline.js";
 import { handleGroup } from "./jobs/group.js";
 import { handleNotify } from "./jobs/notify.js";
 
@@ -15,6 +16,13 @@ type Handler<Q extends QueueName> = (deps: WorkerDeps, payload: JobPayload<Q>) =
 export const HANDLERS: { [Q in QueueName]?: Handler<Q> } = {
   [QUEUES.group]: handleGroup,
   [QUEUES.notify]: handleNotify,
+  [QUEUES.fixStart]: async (deps, payload) => {
+    if (!deps.fix) {
+      deps.log.info("fix pipeline not configured; skipping", { incidentId: payload.incidentId });
+      return { outcome: "skipped", reason: "fix pipeline not configured" };
+    }
+    return handleFixStart(deps, deps.fix, payload);
+  },
 };
 
 /** Validates a job payload (Zod at the boundary) and runs its handler. */

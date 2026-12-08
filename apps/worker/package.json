@@ -20,6 +20,7 @@
   "dependencies": {
     "@anthropic-ai/sdk": "1.18.0",
     "@patchborn/db": "workspace:*",
+    "@patchborn/github": "workspace:*",
     "@patchborn/jobs": "workspace:*",
     "@patchborn/shared": "workspace:*",
     "@sentry/node": "11.24.0",
