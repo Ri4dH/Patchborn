@@ -1,0 +1,112 @@
+import { listInstances, listUngroupedDetections, withOrg } from "@patchborn/db";
+import { ENV_VARS } from "@patchborn/shared";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { exploits, safeRequests } from "./exploits/catalog.ts";
+import { type RunningApp, startApp } from "./support/app-process.ts";
+import { type Cloud, eventually, startCloud } from "./support/cloud.ts";
+import { type Databases, startDatabases } from "./support/databases.ts";
+
+const SDK = ["--import", "@patchborn/node/register"];
+let dbs: Databases;
+let cloud: Cloud;
+
+beforeAll(async () => {
+  [dbs, cloud] = await Promise.all([startDatabases(), startCloud()]);
+});
+afterAll(async () => {
+  await Promise.allSettled([dbs?.stop(), cloud?.stop()]);
+});
+
+const appEnv = (endpoint: string, mode = "monitor") => ({
+  EXAMPLE_PG_URL: dbs.pgUrl,
+  EXAMPLE_MYSQL_URL: dbs.mysqlUrl,
+  [ENV_VARS.token]: cloud.tenant.token,
+  [ENV_VARS.endpoint]: endpoint,
+  [ENV_VARS.configPublicKey]: cloud.publicKey,
+  [ENV_VARS.mode]: mode,
+  [ENV_VARS.gitSha]: "abc1234",
+});
+
+/** M3.2 / M3.3 AC: the SDK in the example app shows up in the cloud DB with its detections. */
+describe("example app connected to the cloud", () => {
+  let app: RunningApp;
+  beforeAll(async () => {
+    app = await startApp({ env: appEnv(cloud.url), nodeArgs: SDK });
+  });
+  afterAll(async () => {
+    await app?.stop();
+  });
+
+  it("registers its instance via heartbeat", async () => {
+    const inst = await eventually(
+      async () =>
+        (
+          await withOrg(cloud.db, { orgId: cloud.tenant.orgId }, (tx) =>
+            listInstances(tx, [cloud.tenant.environmentId]),
+          )
+        )[0],
+      10_000,
+    );
+    expect(inst).toMatchObject({
+      gitSha: "abc1234",
+      nodeVersion: process.version,
+      configVersion: null,
+    });
+  });
+
+  it("reports detections to the cloud (stored re-redacted, with route and app frame)", async () => {
+    const sqli = exploits.find((e) => e.name === "sqli-orderby-pg");
+    expect((await sqli?.run(app))?.succeeded).toBe(true); // monitor mode
+    const rows = await eventually(async () => {
+      const r = await withOrg(cloud.db, { orgId: cloud.tenant.orgId }, (tx) =>
+        listUngroupedDetections(tx, cloud.tenant.environmentId),
+      );
+      return r.length > 0 ? r : null;
+    }, 20_000);
+    expect(rows[0]).toMatchObject({
+      detector: "sql_injection",
+      sink: "pg.Client.query",
+      decision: "detected",
+      gitSha: "abc1234",
+    });
+    expect(rows[0]?.appFrame).toMatchObject({ file: "src/routes/users.ts", function: "getUsers" });
+    expect(cloud.jobs.jobs.some((j) => j.queue === "detections.group")).toBe(true);
+  });
+
+  it("applies the signed cloud config (instance reports the config version)", async () => {
+    const inst = await eventually(
+      async () => {
+        const [i] = await withOrg(cloud.db, { orgId: cloud.tenant.orgId }, (tx) =>
+          listInstances(tx, [cloud.tenant.environmentId]),
+        );
+        return i?.configVersion === 1 ? i : null;
+      },
+      75_000,
+      1000,
+    );
+    expect(inst.configVersion).toBe(1);
+  }, 90_000);
+});
+
+/** M3.3 AC: cloud down → app unaffected. */
+describe("cloud unreachable", () => {
+  let app: RunningApp;
+  beforeAll(async () => {
+    app = await startApp({ env: appEnv("http://127.0.0.1:9", "block"), nodeArgs: SDK });
+  });
+  afterAll(async () => {
+    await app?.stop();
+  });
+
+  it("serves safe requests normally and still blocks locally", async () => {
+    for (const s of safeRequests) {
+      const t0 = Date.now();
+      const res = await fetch(`${app.baseUrl}${s.path}`);
+      expect(res.status).toBe(200);
+      expect(Date.now() - t0).toBeLessThan(1000);
+    }
+    const r = await exploits.find((e) => e.name === "sqli-orderby-pg")?.run(app);
+    expect(r?.status).toBe(403);
+    expect(app.output()).not.toMatch(/Unhandled|TypeError/);
+  });
+});

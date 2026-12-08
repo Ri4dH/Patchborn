@@ -68,7 +68,7 @@ export function onModuleLoad(
     if (!p.files.includes(name)) continue;
     try {
       p.patch(exports, name, agent);
-      agent.recordLibrary(p.module, readVersion(basedir));
+      agent.recordLibrary(p.module, readVersion(basedir), p.framework === true);
     } catch (err) {
       agent.internalError(`patch ${name}`, err);
     }

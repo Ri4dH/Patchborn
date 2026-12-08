@@ -25,4 +25,6 @@ export const ENV_VARS = {
   gitSha: `${BRAND.envPrefix}GIT_SHA`,
   debug: `${BRAND.envPrefix}DEBUG`,
   disable: `${BRAND.envPrefix}DISABLE`,
+  /** Extra config-signing public key ("kid:base64"); ignored for the default endpoint. */
+  configPublicKey: `${BRAND.envPrefix}CONFIG_PUBLIC_KEY`,
 } as const;

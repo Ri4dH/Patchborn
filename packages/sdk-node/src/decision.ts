@@ -59,7 +59,9 @@ function hashIp(ctx: RequestContext, salt: string | null): string | null {
  */
 export function inspect(agent: Agent, ctx: RequestContext, sink: string, op: Operation): Decision {
   const budget = newBudget(CHECK_BUDGET_MS);
+  const t0 = performance.now();
   const result = runDetector(op, ctx, budget);
+  agent.recordInspect((performance.now() - t0) * 1000);
   if (budget.aborted) agent.log.debug(`check budget exceeded in ${sink}; allowed`);
   if (result === null) return ALLOW;
   return decide(agent, ctx, sink, result);

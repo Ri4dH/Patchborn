@@ -196,6 +196,15 @@ importers:
 
   tests/e2e:
     devDependencies:
+      '@patchborn/api':
+        specifier: workspace:*
+        version: link:../../apps/api
+      '@patchborn/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@patchborn/jobs':
+        specifier: workspace:*
+        version: link:../../packages/jobs
       '@patchborn/shared':
         specifier: workspace:*
         version: link:../../packages/shared

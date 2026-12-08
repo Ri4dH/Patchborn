@@ -8,6 +8,8 @@ const common: Options = {
   platform: "node",
   sourcemap: true,
   noExternal: ["@patchborn/shared"],
+  // Config-signing public keys for release builds: CONFIG_PUBLIC_KEYS='[{"kid":"k1","key":"…"}]'
+  define: { __PB_CONFIG_KEYS__: JSON.stringify(process.env.CONFIG_PUBLIC_KEYS ?? "[]") },
 };
 
 export default defineConfig([

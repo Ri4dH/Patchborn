@@ -2,6 +2,7 @@ import * as http from "node:http";
 import * as https from "node:https";
 import type { Agent } from "../agent.js";
 import { createRequestContext } from "../context/request-context.js";
+import { routeTemplate } from "../context/route.js";
 import type { CorePatch } from "../patches.js";
 import { getState } from "../state.js";
 import { type AnyFunction, wrapMethod } from "../util/patch.js";
@@ -17,6 +18,22 @@ function wrapEmit(agent: Agent, original: AnyFunction): AnyFunction {
         (args[2] as http.ServerResponse | undefined) ?? null,
       );
       agent.counters.requests++;
+      if (agent.routeDiscovery && ctx.res) {
+        const req = ctx.req as http.IncomingMessage & { params?: Record<string, unknown> };
+        ctx.res.once("finish", () => {
+          try {
+            const template = routeTemplate(req);
+            if (template)
+              agent.recordRoute(
+                (req.method ?? "GET").toUpperCase(),
+                template,
+                Object.keys(req.params ?? {}).slice(0, 20),
+              );
+          } catch (err) {
+            agent.internalError("route discovery", err);
+          }
+        });
+      }
     } catch (err) {
       agent.internalError("http emit", err);
       return original.apply(this, args);

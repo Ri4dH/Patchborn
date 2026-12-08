@@ -10,6 +10,9 @@
     "exploit": "node exploits/run.ts"
   },
   "devDependencies": {
+    "@patchborn/api": "workspace:*",
+    "@patchborn/db": "workspace:*",
+    "@patchborn/jobs": "workspace:*",
     "@patchborn/shared": "workspace:*",
     "@testcontainers/postgresql": "12.2.2",
     "testcontainers": "12.2.2",

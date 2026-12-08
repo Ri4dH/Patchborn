@@ -3,6 +3,7 @@ import { DETECTOR_IDS, type DetectorId, type Mode, ulid } from "@patchborn/share
 import type { DetectionEvent } from "@patchborn/shared/schemas";
 import type { EnvSettings } from "./config/env.js";
 import { detectGitSha } from "./config/git-sha.js";
+import type { SdkConfig } from "./config/verify.js";
 import { Logger } from "./util/log.js";
 import { SDK_VERSION } from "./version.js";
 
@@ -78,9 +79,19 @@ export class Agent {
   };
   readonly hooks = { cjs: false, esm: false };
   readonly libraries = new Map<string, LoadedLibrary>();
+  readonly frameworks = new Map<string, LoadedLibrary>();
+  /** Route map for heartbeats (templates and param names only, never values). */
+  readonly routes = new Map<
+    string,
+    { method: string; template: string; paramNames: string[]; hits: number }
+  >();
+  private readonly inspectMicros = new Float64Array(512);
+  private inspectCount = 0;
   /** Random per-process salt used until the cloud delivers the org salt. */
   readonly localSalt = randomBytes(16).toString("hex");
   config: EffectiveConfig;
+  /** Record route templates for the heartbeat route map (cloud mode only). */
+  routeDiscovery = false;
   /** Deployed commit, detected once at startup. */
   readonly gitSha: string;
   private readonly listeners = new Set<(event: DetectionEvent) => void>();
@@ -128,10 +139,55 @@ export class Agent {
     }
   }
 
-  /** Mode for a detector, honoring virtual patches and the env override. */
+  /** Mode for a detector: env `off` wins, then virtual patches, then env override, then config. */
   modeFor(detector: DetectorId, fingerprint: string): Mode {
+    if (this.env.modeOverride === "off") return "off";
     if (this.config.virtualPatches.has(fingerprint)) return "block";
     return this.env.modeOverride ?? this.config.modes[detector];
+  }
+
+  /** Applies a verified cloud config (docs/10 §SdkConfig). */
+  applyConfig(c: SdkConfig): void {
+    this.config = {
+      version: c.version,
+      modes: { ...c.modes },
+      virtualPatches: new Set(c.virtualPatches),
+      ssrfAllowlist: [...c.ssrfAllowlist],
+      ipHashSalt: c.ipHashSalt,
+      sampleRate: c.sampleRate,
+      killSwitch: c.killSwitch,
+    };
+    this.log.debug(`applied config v${c.version} (kill switch: ${c.killSwitch})`);
+  }
+
+  /** Records how long one inspection took (for heartbeat p99). */
+  recordInspect(micros: number): void {
+    this.inspectMicros[this.inspectCount++ % this.inspectMicros.length] = micros;
+  }
+
+  /** p99 of recent inspections in µs, then resets the window. */
+  takeInspectP99(): number {
+    const n = Math.min(this.inspectCount, this.inspectMicros.length);
+    if (n === 0) return 0;
+    const sorted = Array.from(this.inspectMicros.subarray(0, n)).sort((a, b) => a - b);
+    this.inspectCount = 0;
+    return Math.round(sorted[Math.min(n - 1, Math.floor(n * 0.99))] as number);
+  }
+
+  /** Counts a request for a route template (route discovery). */
+  recordRoute(method: string, template: string, paramNames: string[]): void {
+    const key = `${method} ${template}`;
+    const r = this.routes.get(key);
+    if (r) r.hits++;
+    else if (this.routes.size < 1000)
+      this.routes.set(key, { method, template, paramNames, hits: 1 });
+  }
+
+  /** Up to 200 route observations since the last call (docs/10 HeartbeatRequest.routes). */
+  takeRoutes(): { method: string; template: string; paramNames: string[]; hits: number }[] {
+    const out = [...this.routes.values()].slice(0, 200);
+    for (const r of out) this.routes.delete(`${r.method} ${r.template}`);
+    return out;
   }
 
   /** Starts background work (reporter, config poller). Timers are always `unref()`'d. */
@@ -152,8 +208,9 @@ export class Agent {
     this.shutdownHooks.add(hook);
   }
 
-  recordLibrary(name: string, version: string): void {
-    if (!this.libraries.has(name)) this.libraries.set(name, { name, version });
+  recordLibrary(name: string, version: string, framework = false): void {
+    const map = framework ? this.frameworks : this.libraries;
+    if (!map.has(name)) map.set(name, { name, version });
   }
 
   status(): AgentStatus {
@@ -166,7 +223,7 @@ export class Agent {
       configVersion: this.config.version,
       modes: { ...this.config.modes },
       hooks: { ...this.hooks },
-      libraries: [...this.libraries.values()],
+      libraries: [...this.frameworks.values(), ...this.libraries.values()],
       counters: { ...this.counters },
     };
   }

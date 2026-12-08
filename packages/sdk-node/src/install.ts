@@ -1,11 +1,18 @@
 import * as nodeModule from "node:module";
+import { BRAND, ENV_VARS } from "@patchborn/shared";
 import { Agent } from "./agent.js";
+import { ConfigCache } from "./config/cache.js";
 import { readEnv } from "./config/env.js";
+import { ConfigPoller } from "./config/poller.js";
+import { trustedKeys } from "./config/public-keys.js";
 import { installCjsHooks } from "./hooks/cjs.js";
 import { registerLibraryPatch } from "./hooks/libraries.js";
 import { CORE_PATCHES, LIBRARY_PATCHES } from "./patches.js";
 import { LocalReporter } from "./reporter/local.js";
+import { Reporter } from "./reporter/reporter.js";
+import { HttpTransport } from "./reporter/transport.js";
 import { getState } from "./state.js";
+import { SDK_VERSION } from "./version.js";
 
 function enableSourceMaps(agent: Agent): void {
   try {
@@ -13,6 +20,36 @@ function enableSourceMaps(agent: Agent): void {
   } catch (err) {
     agent.internalError("source maps", err);
   }
+}
+
+/** Reporter + config poller against the cloud (docs/04 §Reporter, §Config poller). */
+function connectCloud(agent: Agent, token: string): void {
+  const transport = new HttpTransport(
+    agent.env.endpoint,
+    token,
+    `${BRAND.npmScope}/node@${SDK_VERSION}`,
+  );
+  const reporter = new Reporter(agent, transport);
+  agent.onDetection((e) => reporter.enqueue(e));
+  const poller = new ConfigPoller(
+    agent,
+    transport,
+    trustedKeys(agent.env.endpoint, process.env[ENV_VARS.configPublicKey]),
+    new ConfigCache(token),
+  );
+  poller.loadCached();
+  reporter.start();
+  poller.start();
+  agent.onShutdown(() => reporter.drain(2000));
+  agent.routeDiscovery = true;
+  // best-effort flush when the event loop empties (no SIGTERM handler: it would change the
+  // app's signal behavior; apps call patchborn.shutdown() for graceful shutdown)
+  let flushed = false;
+  process.on("beforeExit", () => {
+    if (flushed || reporter.pending === 0) return;
+    flushed = true;
+    void reporter.drain(2000);
+  });
 }
 
 /**
@@ -57,7 +94,8 @@ export function install(): Agent | null {
   }
 
   try {
-    if (agent.localOnly) new LocalReporter(agent).attach();
+    if (agent.localOnly || env.token === null) new LocalReporter(agent).attach();
+    else connectCloud(agent, env.token);
     agent.start();
   } catch (err) {
     agent.internalError("agent start", err);

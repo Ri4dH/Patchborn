@@ -253,14 +253,16 @@ describe("redact: properties", () => {
       "a.".repeat(32768),
     ];
     for (const s of inputs) {
-      // best of 3: measures the algorithm, not scheduler noise from parallel test files
+      // uncapped 64 KB: quadratic backtracking takes > 10 s, linear well under 1 s;
+      // best of 3 filters scheduler noise from parallel test files
       let best = Number.POSITIVE_INFINITY;
       for (let k = 0; k < 3; k++) {
         const start = performance.now();
-        redactInputSnippet(s);
+        redact(s);
         best = Math.min(best, performance.now() - start);
       }
-      expect(best, s.slice(0, 12)).toBeLessThan(5);
+      expect(best, s.slice(0, 12)).toBeLessThan(1000);
+      expect(redactInputSnippet(s).length).toBeLessThanOrEqual(256);
     }
   });
 });

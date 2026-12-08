@@ -19,7 +19,7 @@ describe("brand constants", () => {
     expect(Object.values(ENV_VARS).every((v) => v.startsWith(BRAND.envPrefix))).toBe(true);
     expect(ENV_VARS.token).toBe("PATCHBORN_TOKEN");
     expect(Object.keys(ENV_VARS).sort()).toEqual(
-      ["debug", "disable", "endpoint", "gitSha", "mode", "token"].sort(),
+      ["configPublicKey", "debug", "disable", "endpoint", "gitSha", "mode", "token"].sort(),
     );
   });
 });
