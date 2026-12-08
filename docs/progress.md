@@ -31,17 +31,18 @@ re-read `CLAUDE.md`, this file and the current milestone in `docs/12-roadmap.md`
 | M2.2 | e698f84 | path detector, fs/fs.promises/streams sinks, corpora, e2e /files blocked, static bench ratio 1.01; ADR-0008 |
 | M2.3 | 742bece | SSRF detector, http/https/fetch, dns+net connect guard, rebinding test, e2e /preview blocked; ADR-0009 |
 | M2.4 | b06a4b1 | compat matrix 28/28 on Node 22+24 (CJS/ESM × Express 4/5); CI jobs |
-| M2.5 | 67438cf | publish-ready SDK 0.1.0-beta.0, pack:verify (quickstart 403 in ~5s), release workflow; not published (ADR-0010) |
+| M2.5 | 42a3f1e | publish-ready SDK 0.1.0-beta.0, pack:verify (quickstart 403 in ~5s), release workflow; not published (ADR-0010) |
 | M3.1 | 81334a6 | packages/db: schema, migrations, RLS (app_rls role), event store + projections, repos; 43 integration tests |
 | M3.2 | 2f9d504 | Fastify API: token auth, signed heartbeat config + ETag, gzip events ingest with re-redaction; packages/jobs; 11 int + 15 unit tests |
-| M3.3 | 2bc4791 | SDK reporter + heartbeat poller + Ed25519 verification + config cache; e2e: instance/detections in DB, cloud down OK; ADR-0011 |
+| M3.3 | 000a325 | SDK reporter + heartbeat poller + Ed25519 verification + config cache; e2e: instance/detections in DB, cloud down OK; ADR-0011 |
 | M3.4 | b79e8c8 | apps/worker grouper (open/record/reopen/ineffective/suppress, auto-shield VP, config bump), pg-boss wiring; e2e attack→blocked ≤70s |
 | M3.5 | de8efa3 | Better Auth (GitHub; password only in dev/tests), personal org at sign-up, dashboard API (apps/envs/tokens/incidents/actions), CSRF origin check, RLS-scoped; ADR-0012 |
 | M3.6 | de6daba | Next.js dashboard: apps, overview, setup+tokens, incidents list/detail+timeline+actions, login; runtime /api proxy; e2e renders real data; ADR-0013 |
 | M3.7 | 850a972 | notify job: Resend email (no SDK dep), plain-language templates without payloads, 1/hour/incident debounce, opt-out |
-| M3.8 | (this commit) | Dockerfile + Fly configs + deploy runbook (nothing deployed), Sentry scrubbed, admin kill switch (fresh session, audited); e2e SDK off ≤60s; ADR-0014 |
+| M3.8 | d5e1ca6 | Dockerfile + Fly configs + deploy runbook (nothing deployed), Sentry scrubbed, admin kill switch (fresh session, audited); e2e SDK off ≤60s; ADR-0014 |
 
 ## Reports
 - [M0](reports/M0.md)
 - [M1](reports/M1.md)
 - [M2](reports/M2.md)
+- [M3](reports/M3.md)
