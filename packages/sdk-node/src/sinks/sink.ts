@@ -21,6 +21,11 @@ export interface SinkSpec {
   convention(args: readonly unknown[]): CallingConvention;
 }
 
+/** Text identifying an operation for nested-call suppression. */
+function operationText(op: Operation): string {
+  return op.kind === "sql" ? op.text : op.command;
+}
+
 function lastFunctionIndex(args: readonly unknown[]): number {
   for (let i = args.length - 1; i >= 0; i--) if (typeof args[i] === "function") return i;
   return -1;
@@ -62,7 +67,10 @@ export function wrapSink(spec: SinkSpec, original: AnyFunction): AnyFunction {
         op = spec.extract(args, this);
         const scope = state.sinkScope.getStore();
         const nested =
-          spec.level === "client" && scope?.family === spec.family && scope.text === op?.text;
+          spec.level === "client" &&
+          op !== null &&
+          scope?.family === spec.family &&
+          scope.text === operationText(op);
         if (op !== null && !nested) {
           decision = inspect(agent, ctx, spec.name, op);
           if (decision.action === "block") convention = spec.convention(args);
@@ -85,7 +93,7 @@ export function wrapSink(spec: SinkSpec, original: AnyFunction): AnyFunction {
       );
     }
     if (spec.level === "pool" && op !== null) {
-      const text = op.text;
+      const text = operationText(op);
       return state.sinkScope.run({ family: spec.family, text }, () => original.apply(this, args));
     }
     return original.apply(this, args);

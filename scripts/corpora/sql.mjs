@@ -278,7 +278,7 @@ export function generateSql() {
   for (const c of ["name", "created_at", "price", "id", "email", "updated_at"]) {
     for (const dir of ["", " ASC", " DESC"]) benign.add(`${c}${dir}`);
   }
-  counts.benign = writeCorpus(
+  counts["sql-benign"] = writeCorpus(
     "sql/benign/inputs.txt",
     { kind: "benign user inputs (search, names, emails, prose, JSON, code)" },
     [...benign],

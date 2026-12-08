@@ -5,8 +5,13 @@ import { type RunningApp, startApp } from "./support/app-process.ts";
 import { type Databases, startDatabases } from "./support/databases.ts";
 import { detectionLines } from "./support/detections.ts";
 
-const SQL_EXPLOITS = new Set(["sqli-orderby-pg", "sqli-where-mysql"]);
-const sqlExploits = exploits.filter((e) => SQL_EXPLOITS.has(e.name));
+/** Exploits the SDK protects against so far (grows with each detector milestone). */
+const PROTECTED = new Map([
+  ["sqli-orderby-pg", "sql_injection"],
+  ["sqli-where-mysql", "sql_injection"],
+  ["shell-exec-convert", "shell_injection"],
+]);
+const covered = exploits.filter((e) => PROTECTED.has(e.name));
 const SDK = ["--import", "@patchborn/node/register"];
 
 let dbs: Databases;
@@ -21,7 +26,7 @@ function env(mode: string): Record<string, string> {
   return { EXAMPLE_PG_URL: dbs.pgUrl, EXAMPLE_MYSQL_URL: dbs.mysqlUrl, [ENV_VARS.mode]: mode };
 }
 
-/** M1.8 AC: SQLi routes detected in monitor mode. */
+/** M1.8 / M2.x AC: protected routes detected in monitor mode. */
 describe("SDK in monitor mode (local-only)", () => {
   let app: RunningApp;
   beforeAll(async () => {
@@ -32,7 +37,7 @@ describe("SDK in monitor mode (local-only)", () => {
     await app?.stop();
   });
 
-  it.each(sqlExploits.map((e) => [e.name, e] as const))(
+  it.each(covered.map((e) => [e.name, e] as const))(
     "%s still succeeds and is reported",
     async (_n, exploit) => {
       const r = await exploit.run(app);
@@ -73,7 +78,7 @@ describe("SDK in block mode", () => {
     await app?.stop();
   });
 
-  it.each(sqlExploits.map((e) => [e.name, e] as const))(
+  it.each(covered.map((e) => [e.name, e] as const))(
     "%s fails with 403 and a clear log line",
     async (_n, exploit) => {
       const r = await exploit.run(app);
