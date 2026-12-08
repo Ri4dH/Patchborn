@@ -13,6 +13,7 @@ import { InMemoryJobQueue, QUEUES } from "@patchborn/jobs";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { WorkerDeps } from "../src/deps.js";
 import { handleGroup } from "../src/jobs/group.js";
+import { LogEmailSender } from "../src/notify/email.js";
 import { detection, ingest } from "./fixtures.js";
 import { seedTenant, startTestDb, type Tenant, type TestDb } from "./helpers.js";
 
@@ -28,7 +29,14 @@ beforeAll(async () => {
   t = await startTestDb();
   A = await seedTenant(t.db, "alpha");
   jobs = new InMemoryJobQueue();
-  deps = { db: t.db, jobs, now: () => new Date(), log: { info: () => {}, warn: () => {} } };
+  deps = {
+    db: t.db,
+    jobs,
+    now: () => new Date(),
+    log: { info: () => {}, warn: () => {} },
+    email: new LogEmailSender(),
+    dashboardOrigin: "http://localhost:3000",
+  };
 }, 180_000);
 afterAll(async () => {
   await t?.stop();

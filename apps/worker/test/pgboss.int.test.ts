@@ -3,6 +3,7 @@ import { PgBossJobQueue, QUEUES } from "@patchborn/jobs";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { WorkerDeps } from "../src/deps.js";
 import { runJob } from "../src/handlers.js";
+import { LogEmailSender } from "../src/notify/email.js";
 import { detection, ingest } from "./fixtures.js";
 import { seedTenant, startTestDb, type Tenant, type TestDb } from "./helpers.js";
 
@@ -27,6 +28,8 @@ describe("pg-boss wiring", () => {
       jobs: q,
       now: () => new Date(),
       log: { info: () => {}, warn: () => {} },
+      email: new LogEmailSender(),
+      dashboardOrigin: "http://localhost:3000",
     };
     await q.boss.work(QUEUES.group, { pollingIntervalSeconds: 0.5 }, async (jobs) => {
       for (const j of jobs) await runJob(deps, QUEUES.group, j.data);
@@ -52,6 +55,8 @@ describe("pg-boss wiring", () => {
       jobs: q,
       now: () => new Date(),
       log: { info: () => {}, warn: () => {} },
+      email: new LogEmailSender(),
+      dashboardOrigin: "http://localhost:3000",
     };
     await expect(runJob(deps, QUEUES.group, { orgId: 1 })).rejects.toThrow();
   });

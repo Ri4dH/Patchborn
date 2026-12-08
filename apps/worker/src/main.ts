@@ -4,11 +4,21 @@ import { PgBossJobQueue, QUEUES, type QueueName } from "@patchborn/jobs";
 import { consoleLog, type WorkerDeps } from "./deps.js";
 import { loadWorkerEnv } from "./env.js";
 import { HANDLERS, runJob } from "./handlers.js";
+import { LogEmailSender, ResendEmailSender } from "./notify/email.js";
 
 const env = loadWorkerEnv(process.env);
 const { db, pool } = createDb(env.DATABASE_URL);
 const queue = await PgBossJobQueue.start(env.DATABASE_URL);
-const deps: WorkerDeps = { db, jobs: queue, now: () => new Date(), log: consoleLog };
+const deps: WorkerDeps = {
+  db,
+  jobs: queue,
+  now: () => new Date(),
+  log: consoleLog,
+  email: env.RESEND_API_KEY
+    ? new ResendEmailSender(env.RESEND_API_KEY, env.EMAIL_FROM)
+    : new LogEmailSender(),
+  dashboardOrigin: env.DASHBOARD_ORIGIN,
+};
 
 for (const name of Object.keys(HANDLERS) as QueueName[]) {
   await queue.boss.work(name, async (jobs) => {

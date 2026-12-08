@@ -5,6 +5,10 @@ export const WorkerEnvSchema = z.object({
   DATABASE_URL: z.string().url(),
   /** Seconds between safety sweeps that schedule grouping for any ungrouped detections. */
   GROUP_SWEEP_SECONDS: z.coerce.number().int().min(5).max(3600).default(60),
+  /** Resend API key; without it emails are only logged (local development). */
+  RESEND_API_KEY: z.string().optional(),
+  EMAIL_FROM: z.string().min(3).default("alerts@localhost"),
+  DASHBOARD_ORIGIN: z.string().url().default("http://localhost:3000"),
 });
 export type WorkerEnv = z.infer<typeof WorkerEnvSchema>;
 

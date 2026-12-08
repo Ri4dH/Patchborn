@@ -6,7 +6,7 @@ import {
   withOrg,
 } from "@patchborn/db";
 import { ENV_VARS } from "@patchborn/shared";
-import { drainInMemory } from "@patchborn/worker";
+import { drainInMemory, LogEmailSender } from "@patchborn/worker";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { exploits, safeRequests } from "./exploits/catalog.ts";
 import { type RunningApp, startApp } from "./support/app-process.ts";
@@ -128,6 +128,8 @@ describe("auto-shield end to end", () => {
       jobs: cloud.jobs,
       now: () => new Date(),
       log: { info: () => {}, warn: () => {} },
+      email: new LogEmailSender(),
+      dashboardOrigin: "http://localhost:3000",
     };
     worker = setInterval(() => void drainInMemory(deps, cloud.jobs).catch(() => {}), 500);
     app = await startApp({

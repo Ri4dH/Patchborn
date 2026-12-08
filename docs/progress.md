@@ -5,8 +5,8 @@ re-read `CLAUDE.md`, this file and the current milestone in `docs/12-roadmap.md`
 
 ## Status
 - **Current milestone:** M3 — Cloud MVP
-- **In progress:** M3.7
-- **Next:** after M3.7, see docs/12-roadmap.md
+- **In progress:** M3.8
+- **Next:** after M3.8, see docs/12-roadmap.md
 - **Blocked / pending external:** M0.3 "green on main" pending a GitHub remote (runs
   locally via `pnpm ci:local`).
 
@@ -37,7 +37,8 @@ re-read `CLAUDE.md`, this file and the current milestone in `docs/12-roadmap.md`
 | M3.3 | 2bc4791 | SDK reporter + heartbeat poller + Ed25519 verification + config cache; e2e: instance/detections in DB, cloud down OK; ADR-0011 |
 | M3.4 | b79e8c8 | apps/worker grouper (open/record/reopen/ineffective/suppress, auto-shield VP, config bump), pg-boss wiring; e2e attack→blocked ≤70s |
 | M3.5 | de8efa3 | Better Auth (GitHub; password only in dev/tests), personal org at sign-up, dashboard API (apps/envs/tokens/incidents/actions), CSRF origin check, RLS-scoped; ADR-0012 |
-| M3.6 | (this commit) | Next.js dashboard: apps, overview, setup+tokens, incidents list/detail+timeline+actions, login; runtime /api proxy; e2e renders real data; ADR-0013 |
+| M3.6 | de6daba | Next.js dashboard: apps, overview, setup+tokens, incidents list/detail+timeline+actions, login; runtime /api proxy; e2e renders real data; ADR-0013 |
+| M3.7 | (this commit) | notify job: Resend email (no SDK dep), plain-language templates without payloads, 1/hour/incident debounce, opt-out |
 
 ## Reports
 - [M0](reports/M0.md)

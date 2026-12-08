@@ -7,12 +7,14 @@ import {
 } from "@patchborn/jobs";
 import type { WorkerDeps } from "./deps.js";
 import { handleGroup } from "./jobs/group.js";
+import { handleNotify } from "./jobs/notify.js";
 
 type Handler<Q extends QueueName> = (deps: WorkerDeps, payload: JobPayload<Q>) => Promise<unknown>;
 
 /** Job handlers by queue. Queues without a handler yet are filled in by later milestones. */
 export const HANDLERS: { [Q in QueueName]?: Handler<Q> } = {
   [QUEUES.group]: handleGroup,
+  [QUEUES.notify]: handleNotify,
 };
 
 /** Validates a job payload (Zod at the boundary) and runs its handler. */
