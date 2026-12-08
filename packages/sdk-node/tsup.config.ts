@@ -1,11 +1,28 @@
-import { defineConfig } from "tsup";
+import { defineConfig, type Options } from "tsup";
 
-export default defineConfig({
-  entry: ["src/index.ts"],
-  format: ["esm", "cjs"],
+// Two builds share the same sources. The ESM `register` entry also installs the
+// import-in-the-middle loader hook; the CJS one does not. @patchborn/shared is bundled so
+// the only runtime dependencies stay require-in-the-middle and import-in-the-middle.
+const common: Options = {
   target: "node22",
   platform: "node",
-  dts: true,
   sourcemap: true,
-  clean: true,
-});
+  noExternal: ["@patchborn/shared"],
+};
+
+export default defineConfig([
+  {
+    ...common,
+    entry: { index: "src/index.ts", register: "src/register.esm.ts" },
+    format: ["esm"],
+    dts: { entry: { index: "src/index.ts" } },
+    clean: true,
+  },
+  {
+    ...common,
+    entry: { index: "src/index.ts", register: "src/register.cjs.ts" },
+    format: ["cjs"],
+    dts: false,
+    clean: false,
+  },
+]);

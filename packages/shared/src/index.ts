@@ -6,4 +6,5 @@ export * from "./brand.js";
 export * from "./canonical-json.js";
 export * from "./enums.js";
 export * from "./fingerprint.js";
+export * from "./ids.js";
 export * from "./redact.js";

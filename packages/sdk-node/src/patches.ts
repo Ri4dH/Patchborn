@@ -1,0 +1,15 @@
+import type { Agent } from "./agent.js";
+import type { LibraryPatch } from "./hooks/libraries.js";
+import { expressPatch } from "./sources/express.js";
+
+/** A patch on a Node core module, applied at install time. */
+export interface CorePatch {
+  name: string;
+  apply(agent: Agent): void;
+}
+
+/** Core module patches, applied in order before `syncBuiltinESMExports`. */
+export const CORE_PATCHES: readonly CorePatch[] = [];
+
+/** Library patches, applied when the library is first loaded (CJS or ESM). */
+export const LIBRARY_PATCHES: readonly LibraryPatch[] = [expressPatch];
