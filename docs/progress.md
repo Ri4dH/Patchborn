@@ -5,8 +5,8 @@ re-read `CLAUDE.md`, this file and the current milestone in `docs/12-roadmap.md`
 
 ## Status
 - **Current milestone:** M1 — SDK core + SQL injection
-- **In progress:** M1.1
-- **Next:** M1.2
+- **In progress:** M1.3
+- **Next:** after M1.3, see docs/12-roadmap.md
 - **Blocked / pending external:** M0.3 "green on main" pending a GitHub remote (runs
   locally via `pnpm ci:local`).
 
@@ -18,6 +18,8 @@ re-read `CLAUDE.md`, this file and the current milestone in `docs/12-roadmap.md`
 | M0.3 | 41e2d82 | CI workflow; local run OK; pending remote |
 | M0.4 | 43a4ba1 | vulnerable-express + exploits + e2e |
 | M0.5 | 0f0a260 | ADR-0001 |
+| M1.1 | 5b07b0e | register entry, CJS+ESM hooks, kill switch |
+| M1.2 | (this commit) | http(s) emit → ALS context; route from req |
 
 ## Reports
 - [M0](reports/M0.md)
