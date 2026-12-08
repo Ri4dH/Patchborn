@@ -183,3 +183,22 @@ export async function lookupSdkToken(tx: Tx, token: string): Promise<TokenPrinci
 export async function touchSdkToken(tx: Tx, tokenId: string): Promise<void> {
   await tx.update(sdkTokens).set({ lastUsedAt: sql`now()` }).where(eq(sdkTokens.id, tokenId));
 }
+
+/** Links a GitHub repository (via the App installation) to an app (docs/06 install flow). */
+export async function linkRepository(
+  tx: Tx,
+  appId: string,
+  repo: { installationId: number; fullName: string; defaultBranch: string },
+): Promise<AppRow> {
+  const [row] = await tx
+    .update(apps)
+    .set({
+      githubInstallationId: repo.installationId,
+      repoFullName: repo.fullName,
+      defaultBranch: repo.defaultBranch,
+    })
+    .where(eq(apps.id, appId))
+    .returning();
+  if (!row) throw new NotFoundError(`app ${appId}`);
+  return row;
+}

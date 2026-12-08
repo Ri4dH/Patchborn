@@ -32,6 +32,13 @@ export const ApiEnvSchema = z.object({
         .map((s) => s.trim())
         .filter(Boolean),
     ),
+  /** GitHub App (docs/07): id, PEM private key, slug, webhook secret; all-or-nothing. */
+  GITHUB_APP_ID: z.string().optional(),
+  GITHUB_APP_PRIVATE_KEY: z.string().optional(),
+  GITHUB_APP_SLUG: z.string().optional(),
+  GITHUB_WEBHOOK_SECRET: z.string().optional(),
+  /** Signs the GitHub install round-trip state (≥ 32 chars). */
+  GITHUB_STATE_SECRET: z.string().min(32).optional(),
   /** Sentry DSN; errors only, with request data scrubbed. Empty → Sentry off. */
   SENTRY_DSN: z.string().optional(),
 });

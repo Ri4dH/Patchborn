@@ -1,5 +1,6 @@
 /** API process entry: `node dist/server.js`. */
 import { createDb } from "@patchborn/db";
+import { OctokitGitHubApp } from "@patchborn/github";
 import { PgBossJobQueue } from "@patchborn/jobs";
 import { buildApi } from "./app.js";
 import { BetterAuthSessions, createAuth } from "./auth.js";
@@ -20,6 +21,22 @@ const auth = createAuth({
       : null,
   allowPassword: env.AUTH_ALLOW_PASSWORD,
 });
+const github =
+  env.GITHUB_APP_ID &&
+  env.GITHUB_APP_PRIVATE_KEY &&
+  env.GITHUB_APP_SLUG &&
+  env.GITHUB_WEBHOOK_SECRET &&
+  env.GITHUB_STATE_SECRET
+    ? {
+        app: new OctokitGitHubApp({
+          appId: env.GITHUB_APP_ID,
+          privateKey: env.GITHUB_APP_PRIVATE_KEY.replace(/\\n/g, "\n"),
+        }),
+        slug: env.GITHUB_APP_SLUG,
+        webhookSecret: env.GITHUB_WEBHOOK_SECRET,
+        stateSecret: env.GITHUB_STATE_SECRET,
+      }
+    : undefined;
 const { app } = buildApi({
   db,
   jobs,
@@ -32,6 +49,7 @@ const { app } = buildApi({
     auth,
     platformAdmins: env.PLATFORM_ADMIN_USER_IDS,
   },
+  ...(github ? { github } : {}),
 });
 
 const report = initSentry(env.SENTRY_DSN, "api", env.NODE_ENV);

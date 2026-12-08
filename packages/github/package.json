@@ -1,0 +1,23 @@
+{
+  "name": "@patchborn/github",
+  "version": "0.0.0",
+  "private": true,
+  "description": "GitHub App client (Octokit), webhook verification and payload schemas (docs/06, docs/07)",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@octokit/auth-app": "8.3.1",
+    "@octokit/rest": "22.0.1",
+    "zod": "4.6.7"
+  }
+}

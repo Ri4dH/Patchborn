@@ -2,6 +2,7 @@ import { ENV_VARS, SDK_PACKAGE_NAME } from "@patchborn/shared";
 import { Card, Code } from "@/components/ui";
 import { apiGet } from "@/lib/server-api";
 import type { AppDto, EnvironmentDto, TokenDto } from "@/lib/types";
+import { ConnectGitHub } from "./connect-github";
 import { Tokens } from "./tokens";
 
 export default async function SetupPage({ params }: { params: Promise<{ appId: string }> }) {
@@ -37,6 +38,9 @@ export default async function SetupPage({ params }: { params: Promise<{ appId: s
         {tokens.map(({ env, tokens: list }) => (
           <Tokens key={env.id} appId={appId} env={env} initial={list} varName={ENV_VARS.token} />
         ))}
+      </Card>
+      <Card title="4. Connect GitHub (for fix pull requests)">
+        <ConnectGitHub appId={appId} repo={detail.app.repoFullName} />
       </Card>
       <p className="text-sm text-slate-600">
         Deploy, then this app shows <strong>Protected (watching only)</strong> on its overview

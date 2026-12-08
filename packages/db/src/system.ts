@@ -6,8 +6,11 @@ import { newId } from "@patchborn/shared";
 import { asc, eq, inArray, sql } from "drizzle-orm";
 import type { Tx } from "./client.js";
 import {
+  accounts,
   adminAuditLog,
+  apps,
   environments,
+  incidents,
   memberships,
   orgs,
   platformSettings,
@@ -111,4 +114,47 @@ export async function deleteExpiredDetections(
     sql`DELETE FROM detections WHERE org_id = ${orgId} AND received_at < now() - make_interval(days => ${retentionDays})`,
   );
   return res.rowCount ?? 0;
+}
+
+/** The user's GitHub OAuth access token (Better Auth account), to verify installation access. */
+export async function githubAccessTokenForUser(tx: Tx, userId: string): Promise<string | null> {
+  const [row] = await tx
+    .select({ token: accounts.accessToken })
+    .from(accounts)
+    .where(sql`${accounts.userId} = ${userId} AND ${accounts.providerId} = 'github'`)
+    .limit(1);
+  return row?.token ?? null;
+}
+
+/** Unlinks every app using an installation (installation deleted) or only the removed repos. */
+export async function unlinkInstallation(
+  tx: Tx,
+  installationId: number,
+  repoFullNames?: string[],
+): Promise<number> {
+  const where =
+    repoFullNames === undefined
+      ? sql`${apps.githubInstallationId} = ${installationId}`
+      : sql`${apps.githubInstallationId} = ${installationId} AND ${inArray(apps.repoFullName, repoFullNames.length ? repoFullNames : [""])}`;
+  const rows = await tx
+    .update(apps)
+    .set({ githubInstallationId: null, repoFullName: null, defaultBranch: null })
+    .where(where)
+    .returning({ id: apps.id });
+  return rows.length;
+}
+
+/** Incident a Patchborn pull request belongs to (webhook routing). Returns ids only. */
+export async function findIncidentByPullRequest(
+  tx: Tx,
+  repoFullName: string,
+  prNumber: number,
+): Promise<{ orgId: string; incidentId: string } | null> {
+  const [row] = await tx
+    .select({ orgId: incidents.orgId, incidentId: incidents.id })
+    .from(incidents)
+    .innerJoin(apps, eq(apps.id, incidents.appId))
+    .where(sql`${apps.repoFullName} = ${repoFullName} AND ${incidents.prNumber} = ${prNumber}`)
+    .limit(1);
+  return row ?? null;
 }
