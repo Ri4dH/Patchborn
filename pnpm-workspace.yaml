@@ -1,0 +1,8 @@
+packages:
+  - packages/*
+  - apps/*
+  - examples/*
+
+# Dependency lifecycle scripts are denied unless listed as true (supply-chain hygiene, docs/09 T1).
+allowBuilds:
+  esbuild: false
