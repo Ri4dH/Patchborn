@@ -29,6 +29,9 @@ importers:
 
   examples/vulnerable-express:
     dependencies:
+      '@patchborn/node':
+        specifier: workspace:*
+        version: link:../../packages/sdk-node
       express:
         specifier: 5.3.0
         version: 5.3.0
@@ -95,6 +98,9 @@ importers:
 
   tests/e2e:
     devDependencies:
+      '@patchborn/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
       '@testcontainers/postgresql':
         specifier: 12.2.2
         version: 12.2.2(bare-buffer@3.7.4)

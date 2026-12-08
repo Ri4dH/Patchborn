@@ -1,3 +1,4 @@
+import { patchborn } from "@patchborn/node";
 import express, { type ErrorRequestHandler, type Express } from "express";
 import { convertFile } from "./routes/convert.js";
 import { getFile } from "./routes/files.js";
@@ -24,6 +25,8 @@ export function createApp(): Express {
   app.post("/preview", previewUrl);
   app.get("/search", searchUsers);
 
+  // Renders requests blocked by the SDK as 403; a pass-through when the SDK is not loaded.
+  app.use(patchborn.expressErrorHandler());
   const onError: ErrorRequestHandler = (err: unknown, _req, res, _next) => {
     const message = err instanceof Error ? err.message : String(err);
     res.status(500).json({ error: message });

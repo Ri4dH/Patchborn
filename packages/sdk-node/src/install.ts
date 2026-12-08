@@ -4,6 +4,7 @@ import { readEnv } from "./config/env.js";
 import { installCjsHooks } from "./hooks/cjs.js";
 import { registerLibraryPatch } from "./hooks/libraries.js";
 import { CORE_PATCHES, LIBRARY_PATCHES } from "./patches.js";
+import { LocalReporter } from "./reporter/local.js";
 import { getState } from "./state.js";
 
 function enableSourceMaps(agent: Agent): void {
@@ -56,6 +57,7 @@ export function install(): Agent | null {
   }
 
   try {
+    if (agent.localOnly) new LocalReporter(agent).attach();
     agent.start();
   } catch (err) {
     agent.internalError("agent start", err);

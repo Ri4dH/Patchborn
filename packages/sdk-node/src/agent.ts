@@ -84,6 +84,7 @@ export class Agent {
   /** Deployed commit, detected once at startup. */
   readonly gitSha: string;
   private readonly listeners = new Set<(event: DetectionEvent) => void>();
+  private readonly shutdownHooks = new Set<() => Promise<void>>();
 
   constructor(readonly env: EnvSettings) {
     this.log = new Logger(env.debug);
@@ -136,6 +137,19 @@ export class Agent {
   /** Starts background work (reporter, config poller). Timers are always `unref()`'d. */
   start(): void {
     // reporter and config poller are attached in M3.3
+  }
+
+  /** Best-effort flush of pending events, bounded to 2 s (reporter attaches in M3.3). */
+  async shutdown(): Promise<void> {
+    await Promise.race([
+      Promise.all([...this.shutdownHooks].map((h) => h())),
+      new Promise<void>((resolve) => setTimeout(resolve, 2000).unref()),
+    ]);
+  }
+
+  /** Registers a function awaited by {@link shutdown}. */
+  onShutdown(hook: () => Promise<void>): void {
+    this.shutdownHooks.add(hook);
   }
 
   recordLibrary(name: string, version: string): void {

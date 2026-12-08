@@ -76,7 +76,11 @@ export function wrapSink(spec: SinkSpec, original: AnyFunction): AnyFunction {
     if (decision.action === "block") {
       return blockResult(
         convention,
-        new PatchbornBlockedError(decision.event.detector, decision.event.fingerprint),
+        new PatchbornBlockedError(
+          decision.event.detector,
+          decision.event.fingerprint,
+          decision.event.id,
+        ),
         args,
       );
     }

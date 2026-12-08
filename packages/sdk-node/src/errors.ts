@@ -15,6 +15,8 @@ export class PatchbornBlockedError extends Error {
     readonly detector: DetectorId,
     /** Fingerprint of the incident; lets developers find it in the dashboard. */
     readonly incidentHint: string,
+    /** Id of the detection event (shown as `requestId` by the Express error handler). */
+    readonly eventId: string,
   ) {
     super(`Request blocked by ${BRAND.name} (${detector})`);
   }
