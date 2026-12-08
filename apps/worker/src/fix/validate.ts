@@ -1,0 +1,183 @@
+import { canonicalJson } from "@patchborn/shared";
+import { isSafeRepoPath } from "./bundle/project.js";
+import {
+  applyFileDiff,
+  changedLines,
+  DiffParseError,
+  type FileDiff,
+  filePath,
+  parseDiff,
+} from "./diff.js";
+
+export const MAX_CHANGED_LINES = 400;
+export const MAX_FILES = 8;
+
+/** Paths a fix may never touch (docs/07 §Patch validation). */
+const FORBIDDEN_PATHS: [RegExp, string][] = [
+  [/(^|\/)\.github\//, "GitHub workflows/config"],
+  [
+    /(^|\/)(\.gitlab-ci\.yml|\.travis\.yml|azure-pipelines\.ya?ml|bitbucket-pipelines\.yml|Jenkinsfile|\.circleci\/|\.buildkite\/)/,
+    "CI config",
+  ],
+  [
+    /(^|\/)Dockerfile[^/]*$|(^|\/)docker-compose[^/]*\.ya?ml$|(^|\/)\.dockerignore$/,
+    "container config",
+  ],
+  [
+    /(^|\/)(package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lockb?|[^/]*\.lock)$/,
+    "lockfile",
+  ],
+  [/(^|\/)\.env[^/]*$/, "environment file"],
+  [/(^|\/)\.npmrc$|(^|\/)\.yarnrc(\.yml)?$|(^|\/)\.pnpmfile\.cjs$/, "package manager config"],
+  [
+    /(^|\/)(tsconfig[^/]*\.json|(webpack|vite|vitest|rollup|tsup|esbuild|babel|jest|next|nuxt|svelte)\.config\.[cm]?[jt]s|\.babelrc[^/]*|Makefile|turbo\.json|nx\.json)$/,
+    "build/test config",
+  ],
+  [
+    /(^|\/)(\.husky|\.git|\.githooks)\/|(^|\/)lefthook\.ya?ml$|(^|\/)\.pre-commit-config\.yaml$/,
+    "git hooks",
+  ],
+  [/(^|\/)(\.claude|\.cursor|\.vscode|\.idea)\//, "editor/agent config"],
+];
+
+/** New occurrences of these in added lines reject the patch (unless the same file removed as many). */
+const SUSPICIOUS: [RegExp, string][] = [
+  [/\beval\s*\(/, "eval("],
+  [/\bnew\s+Function\s*\(/, "new Function("],
+  [/\bchild_process\b/, "child_process"],
+  [
+    /\b(fetch|axios(\.\w+)?|got|request|https?\.(request|get))\s*\(\s*[`'"]https?:\/\//,
+    "network call to a literal host",
+  ],
+  [/[A-Za-z0-9+/]{200,}={0,2}/, "base64 blob"],
+  [
+    /JSON\.stringify\s*\(\s*process\.env\b|process\.env\s*\)|\.\.\.\s*process\.env|Object\.(keys|values|entries)\s*\(\s*process\.env/,
+    "process.env exfiltration",
+  ],
+  [/\bsuppress\w*\s*\(|patchborn[-_]?ignore|PATCHBORN_DISABLE/i, "Patchborn suppression"], // brand-check: allow (pattern detecting the kill switch name)
+  [/\b(it|test|describe)\.(skip|todo)\s*\(|\bx(it|describe)\s*\(/, "skipped test"],
+];
+
+export type ValidationResult =
+  | { ok: true; files: FileDiff[]; testFiles: string[]; changedLines: number }
+  | { ok: false; check: string; detail: string };
+
+export interface ValidationContext {
+  /** Files on the incident's call path (appFrame + appFrames). */
+  callPath: string[];
+  /** Test-file glob of the project. */
+  testGlob: RegExp;
+  /** Original content at the target SHA (null when the file does not exist). */
+  readOriginal(path: string): Promise<string | null>;
+}
+
+const fail = (check: string, detail: string): ValidationResult => ({ ok: false, check, detail });
+
+function count(lines: string[], re: RegExp): number {
+  return lines.reduce((n, l) => n + (re.test(l) ? 1 : 0), 0);
+}
+
+/** package.json may only gain `@patchborn/testing` in devDependencies. */
+function packageJsonChangeAllowed(before: string | null, after: string | null): boolean {
+  if (before === null || after === null) return false;
+  try {
+    const a = JSON.parse(before) as Record<string, unknown>;
+    const b = JSON.parse(after) as Record<string, unknown>;
+    const devA = (a.devDependencies ?? {}) as Record<string, unknown>;
+    const devB = { ...((b.devDependencies ?? {}) as Record<string, unknown>) };
+    if (!("@patchborn/testing" in devB) || "@patchborn/testing" in devA) return false;
+    delete devB["@patchborn/testing"];
+    const stripped: Record<string, unknown> = { ...b, devDependencies: devB };
+    if (a.devDependencies === undefined && Object.keys(devB).length === 0)
+      delete stripped.devDependencies;
+    return canonicalJson(a) === canonicalJson(stripped);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Deterministic patch validation (docs/07 §Patch validation): never trust the agent. Returns
+ * the first failed check, or the parsed files and the test files for verify.sh.
+ */
+export async function validatePatch(
+  patch: string,
+  ctx: ValidationContext,
+): Promise<ValidationResult> {
+  if (patch.length > 512 * 1024) return fail("size", "patch larger than 512 KB");
+  let files: FileDiff[];
+  try {
+    files = parseDiff(patch);
+  } catch (err) {
+    return fail("parse", err instanceof DiffParseError ? err.message : "unparseable diff");
+  }
+  if (files.length > MAX_FILES)
+    return fail("size", `${files.length} files changed (max ${MAX_FILES})`);
+  let total = 0;
+  for (const f of files) {
+    const paths = [f.oldPath, f.newPath].filter((p): p is string => p !== null);
+    for (const p of paths) {
+      if (!isSafeRepoPath(p)) return fail("paths", `unsafe path: ${p.slice(0, 200)}`);
+    }
+    if (f.binary) return fail("paths", `binary change: ${filePath(f)}`);
+    if (f.modeChange) return fail("paths", `file mode change (${f.modeChange}) in ${filePath(f)}`);
+    if (f.status === "renamed") return fail("paths", `rename of ${filePath(f)}`);
+    const { added, removed } = changedLines(f);
+    total += added.length + removed.length;
+    const path = filePath(f);
+    if (path === "package.json" || path.endsWith("/package.json")) continue; // checked below
+    for (const [re, what] of FORBIDDEN_PATHS) {
+      if (paths.some((p) => re.test(p)))
+        return fail("paths", `${what} must not be changed: ${path}`);
+    }
+  }
+  if (total > MAX_CHANGED_LINES)
+    return fail("size", `${total} changed lines (max ${MAX_CHANGED_LINES})`);
+
+  for (const f of files) {
+    const path = filePath(f);
+    if (path === "package.json" || path.endsWith("/package.json")) {
+      const before = await ctx.readOriginal(path);
+      let after: string | null;
+      try {
+        after = applyFileDiff(before, f);
+      } catch {
+        return fail("applies", `package.json hunk does not apply: ${path}`);
+      }
+      if (!packageJsonChangeAllowed(before, after))
+        return fail(
+          "dependencies",
+          `only adding @patchborn/testing to devDependencies is allowed: ${path}`,
+        );
+    }
+  }
+
+  const testFiles = files
+    .filter((f) => f.newPath !== null && ctx.testGlob.test(f.newPath))
+    .map((f) => f.newPath as string);
+  if (testFiles.length === 0) return fail("test_present", "no test file added or modified");
+  if (files.some((f) => f.status === "deleted" && ctx.testGlob.test(filePath(f))))
+    return fail("test_present", "a test file is deleted");
+
+  for (const f of files) {
+    const { added, removed } = changedLines(f);
+    for (const [re, what] of SUSPICIOUS) {
+      if (count(added, re) > count(removed, re))
+        return fail("suspicious_code", `new ${what} in ${filePath(f)}`);
+    }
+  }
+
+  const nonTest = files.filter(
+    (f) => !ctx.testGlob.test(filePath(f)) && !filePath(f).endsWith("package.json"),
+  );
+  const onPath = new Set(ctx.callPath);
+  if (nonTest.length === 0)
+    return fail("touch_set", "the patch changes no source file (test only)");
+  if (!nonTest.some((f) => onPath.has(filePath(f)))) {
+    return fail(
+      "touch_set",
+      `no changed source file is on the call path (${[...onPath].slice(0, 3).join(", ")})`,
+    );
+  }
+  return { ok: true, files, testFiles, changedLines: total };
+}
