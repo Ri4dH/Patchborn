@@ -1,0 +1,31 @@
+{
+  "name": "@patchborn/worker",
+  "version": "0.0.0",
+  "private": true,
+  "description": "pg-boss consumers: grouping, notifications, fix pipeline, lifecycle, reports (docs/06, docs/07)",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run --passWithNoTests",
+    "test:integration": "vitest run -c vitest.integration.config.ts",
+    "start": "node --enable-source-maps dist/main.js"
+  },
+  "dependencies": {
+    "@patchborn/db": "workspace:*",
+    "@patchborn/jobs": "workspace:*",
+    "@patchborn/shared": "workspace:*",
+    "pg-boss": "12.41.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@testcontainers/postgresql": "12.2.2",
+    "testcontainers": "12.2.2"
+  }
+}

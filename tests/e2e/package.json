@@ -14,6 +14,7 @@
     "@patchborn/db": "workspace:*",
     "@patchborn/jobs": "workspace:*",
     "@patchborn/shared": "workspace:*",
+    "@patchborn/worker": "workspace:*",
     "@testcontainers/postgresql": "12.2.2",
     "testcontainers": "12.2.2",
     "vulnerable-express": "workspace:*"

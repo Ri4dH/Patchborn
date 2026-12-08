@@ -1,5 +1,12 @@
-import { listInstances, listUngroupedDetections, withOrg } from "@patchborn/db";
+import {
+  listActiveVirtualPatches,
+  listIncidents,
+  listInstances,
+  listUngroupedDetections,
+  withOrg,
+} from "@patchborn/db";
 import { ENV_VARS } from "@patchborn/shared";
+import { drainInMemory } from "@patchborn/worker";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { exploits, safeRequests } from "./exploits/catalog.ts";
 import { type RunningApp, startApp } from "./support/app-process.ts";
@@ -109,4 +116,55 @@ describe("cloud unreachable", () => {
     expect(r?.status).toBe(403);
     expect(app.output()).not.toMatch(/Unhandled|TypeError/);
   });
+});
+
+/** M3.4 AC: a new attack becomes an incident + virtual patch and is blocked within ≤ 70 s. */
+describe("auto-shield end to end", () => {
+  let app: RunningApp;
+  let worker: NodeJS.Timeout;
+  beforeAll(async () => {
+    const deps = {
+      db: cloud.db,
+      jobs: cloud.jobs,
+      now: () => new Date(),
+      log: { info: () => {}, warn: () => {} },
+    };
+    worker = setInterval(() => void drainInMemory(deps, cloud.jobs).catch(() => {}), 500);
+    app = await startApp({
+      env: { ...appEnv(cloud.url, ""), [ENV_VARS.gitSha]: "def5678" },
+      nodeArgs: SDK,
+    });
+  });
+  afterAll(async () => {
+    clearInterval(worker);
+    await app?.stop();
+  });
+
+  it("new attack → incident + virtual patch → the SDK blocks it in ≤ 70 s", async () => {
+    const shell = exploits.find((e) => e.name === "shell-exec-convert");
+    const t0 = Date.now();
+    expect((await shell?.run(app))?.succeeded).toBe(true); // monitor: first attack goes through
+    const incident = await eventually(async () => {
+      const list = await withOrg(cloud.db, { orgId: cloud.tenant.orgId }, (tx) =>
+        listIncidents(tx, { appId: cloud.tenant.appId }),
+      );
+      return list.find((i) => i.detector === "shell_injection") ?? null;
+    }, 20_000);
+    expect(incident.status).toBe("open");
+    const vps = await withOrg(cloud.db, { orgId: cloud.tenant.orgId }, (tx) =>
+      listActiveVirtualPatches(tx, cloud.tenant.environmentId),
+    );
+    expect(vps.map((v) => v.fingerprint)).toContain(incident.fingerprint);
+    const blockedAt = await eventually(
+      async () => {
+        const r = await shell?.run(app);
+        return r && r.status === 403 ? Date.now() : null;
+      },
+      75_000,
+      1000,
+    );
+    const seconds = (blockedAt - t0) / 1000;
+    expect(seconds).toBeLessThanOrEqual(70);
+    console.log(`auto-shield: attack → blocked in ${seconds.toFixed(1)} s`);
+  }, 90_000);
 });
