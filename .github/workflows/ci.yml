@@ -1,5 +1,5 @@
-# CI (docs/11 §CI pipeline): lint → build → unit → integration (Docker) → e2e-protection.
-# Compat matrix and bench jobs are added by the milestones that introduce them.
+# CI (docs/11 §CI pipeline): lint → build → unit → integration (Docker) → compat-matrix
+# (Node 22/24 × CJS/ESM × Express 4/5 × pg 8 × mysql2 3) → e2e-protection; bench on SDK PRs.
 # Third-party actions are pinned to commit SHAs (docs/09 T1).
 name: ci
 
@@ -75,8 +75,32 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm test:integration
 
-  e2e-protection:
+  compat-matrix:
     needs: [integration]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24]
+        module: [cjs, esm]
+        express: [express, express4]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm --filter compat test:integration
+        env:
+          COMPAT_MODULES: ${{ matrix.module }}
+          COMPAT_EXPRESS: ${{ matrix.express }}
+
+  e2e-protection:
+    needs: [compat-matrix]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -88,3 +112,26 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm test:e2e
+
+  bench:
+    if: github.event_name == 'pull_request'
+    needs: [unit]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Run benchmarks when the SDK changed
+        run: |
+          if git diff --quiet "origin/${{ github.base_ref }}"...HEAD -- packages/sdk-node packages/shared; then
+            echo "SDK unchanged; skipping bench"
+          else
+            pnpm build && pnpm bench
+          fi
