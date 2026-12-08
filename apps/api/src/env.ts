@@ -22,6 +22,18 @@ export const ApiEnvSchema = z.object({
     .default("false")
     .transform((v) => v === "true"),
   NODE_ENV: z.string().default("development"),
+  /** Comma-separated user ids allowed to use the global kill switch. */
+  PLATFORM_ADMIN_USER_IDS: z
+    .string()
+    .default("")
+    .transform((v) =>
+      v
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean),
+    ),
+  /** Sentry DSN; errors only, with request data scrubbed. Empty → Sentry off. */
+  SENTRY_DSN: z.string().optional(),
 });
 export type ApiEnvVars = z.infer<typeof ApiEnvSchema>;
 

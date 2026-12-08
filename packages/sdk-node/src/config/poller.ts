@@ -97,7 +97,8 @@ export class ConfigPoller {
 
   /** One heartbeat; returns the delay before the next one. Never rejects. */
   async heartbeat(): Promise<number> {
-    const jittered = Math.round(this.o.intervalMs * (0.9 + 0.2 * this.o.random()));
+    // 54–60 s: jitter below the interval so a config change (kill switch) lands within 60 s (ADR-0011)
+    const jittered = Math.round(this.o.intervalMs * (0.9 + 0.1 * this.o.random()));
     try {
       const headers: Record<string, string> = {};
       if (this.agent.config.version !== null)

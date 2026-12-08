@@ -76,3 +76,16 @@ export const platformSettings = pgTable(
   },
   (t) => [primaryKey({ columns: [t.key] })],
 );
+
+/** Audit log of platform-admin actions (global kill switch, plan overrides; docs/09). */
+export const adminAuditLog = pgTable(
+  "admin_audit_log",
+  {
+    id: text().primaryKey(),
+    actor: text().notNull(),
+    action: text().notNull(),
+    payload: jsonb().notNull(),
+    createdAt: ts().notNull().defaultNow(),
+  },
+  (t) => [index().on(t.createdAt)],
+);

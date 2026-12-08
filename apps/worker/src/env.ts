@@ -9,6 +9,8 @@ export const WorkerEnvSchema = z.object({
   RESEND_API_KEY: z.string().optional(),
   EMAIL_FROM: z.string().min(3).default("alerts@localhost"),
   DASHBOARD_ORIGIN: z.string().url().default("http://localhost:3000"),
+  SENTRY_DSN: z.string().optional(),
+  NODE_ENV: z.string().default("development"),
 });
 export type WorkerEnv = z.infer<typeof WorkerEnvSchema>;
 

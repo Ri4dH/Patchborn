@@ -5,6 +5,7 @@ import { consoleLog, type WorkerDeps } from "./deps.js";
 import { loadWorkerEnv } from "./env.js";
 import { HANDLERS, runJob } from "./handlers.js";
 import { LogEmailSender, ResendEmailSender } from "./notify/email.js";
+import { initSentry } from "./sentry.js";
 
 const env = loadWorkerEnv(process.env);
 const { db, pool } = createDb(env.DATABASE_URL);
@@ -20,9 +21,17 @@ const deps: WorkerDeps = {
   dashboardOrigin: env.DASHBOARD_ORIGIN,
 };
 
+const report = initSentry(env.SENTRY_DSN, "worker", env.NODE_ENV);
 for (const name of Object.keys(HANDLERS) as QueueName[]) {
   await queue.boss.work(name, async (jobs) => {
-    for (const job of jobs) await runJob(deps, name, job.data);
+    for (const job of jobs) {
+      try {
+        await runJob(deps, name, job.data);
+      } catch (err) {
+        report?.(err);
+        throw err; // pg-boss retries
+      }
+    }
   });
 }
 

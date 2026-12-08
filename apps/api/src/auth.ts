@@ -71,6 +71,8 @@ export type Auth = ReturnType<typeof createAuth>;
 export interface SessionUser {
   userId: string;
   email: string;
+  /** When the session was created (fresh-session checks for admin actions). */
+  sessionCreatedAt: Date;
 }
 
 /** Resolves the session from request headers (Better Auth in production, a fake in tests). */
@@ -83,6 +85,8 @@ export class BetterAuthSessions implements SessionResolver {
 
   async resolve(headers: IncomingHttpHeaders): Promise<SessionUser | null> {
     const s = await this.auth.api.getSession({ headers: fromNodeHeaders(headers) });
-    return s ? { userId: s.user.id, email: s.user.email } : null;
+    return s
+      ? { userId: s.user.id, email: s.user.email, sessionCreatedAt: new Date(s.session.createdAt) }
+      : null;
   }
 }

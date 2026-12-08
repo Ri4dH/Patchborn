@@ -1,0 +1,35 @@
+# fly deploy -c deploy/fly/api.toml -a <app>   (staging: patchborn-api-staging, prod: patchborn-api)
+# Secrets (fly secrets set): DATABASE_URL, CONFIG_SIGNING_KEY, IP_SALT_SECRET, BETTER_AUTH_SECRET,
+# GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, PLATFORM_ADMIN_USER_IDS, SENTRY_DSN
+primary_region = "fra"
+
+[build]
+  dockerfile = "../../Dockerfile"
+  build-target = "api"
+
+[deploy]
+  # migrations run once per release, before new machines start
+  release_command = "node /db/dist/migrate-cli.js"
+  strategy = "rolling"
+
+[env]
+  NODE_ENV = "production"
+  PORT = "4000"
+  LOG_LEVEL = "info"
+
+[http_service]
+  internal_port = 4000
+  force_https = true
+  auto_stop_machines = "off"
+  min_machines_running = 2
+
+  [[http_service.checks]]
+    grace_period = "10s"
+    interval = "15s"
+    method = "GET"
+    path = "/healthz"
+    timeout = "2s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

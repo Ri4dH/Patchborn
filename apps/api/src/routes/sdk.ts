@@ -45,7 +45,7 @@ export function registerSdkRoutes(app: FastifyInstance, deps: ApiDeps): void {
     const t = deps.now();
     if (killSwitch.until > t) return killSwitch.value;
     const value = await withSystem(deps.db, (tx) => system.getGlobalKillSwitch(tx));
-    killSwitch = { value, until: t + 5_000 };
+    killSwitch = { value, until: t + 1_000 }; // the kill switch must reach SDKs within 60 s
     return value;
   }
 

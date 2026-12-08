@@ -1,0 +1,16 @@
+# fly deploy -c deploy/fly/worker.toml -a <app>   (staging: patchborn-worker-staging, prod: patchborn-worker)
+# Secrets: DATABASE_URL, RESEND_API_KEY, EMAIL_FROM, DASHBOARD_ORIGIN, SENTRY_DSN (+ GitHub App and
+# Anthropic secrets from M4)
+primary_region = "fra"
+
+[build]
+  dockerfile = "../../Dockerfile"
+  build-target = "worker"
+
+[env]
+  NODE_ENV = "production"
+  GROUP_SWEEP_SECONDS = "60"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

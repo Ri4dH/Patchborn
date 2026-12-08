@@ -3,7 +3,9 @@ import {
   listIncidents,
   listInstances,
   listUngroupedDetections,
+  system,
   withOrg,
+  withSystem,
 } from "@patchborn/db";
 import { ENV_VARS } from "@patchborn/shared";
 import { drainInMemory, LogEmailSender } from "@patchborn/worker";
@@ -169,4 +171,26 @@ describe("auto-shield end to end", () => {
     expect(seconds).toBeLessThanOrEqual(70);
     console.log(`auto-shield: attack → blocked in ${seconds.toFixed(1)} s`);
   }, 90_000);
+});
+
+/** M3.8 AC: the global kill switch turns SDKs off within 60 s. */
+describe("global kill switch", () => {
+  let app: RunningApp;
+  beforeAll(async () => {
+    app = await startApp({ env: appEnv(cloud.url, ""), nodeArgs: SDK });
+  });
+  afterAll(async () => {
+    await withSystem(cloud.db, (tx) => system.setGlobalKillSwitch(tx, false, "user:e2e"));
+    await app?.stop();
+  });
+
+  it("an SDK that blocks stops blocking within 60 s of the switch", async () => {
+    const sqli = exploits.find((e) => e.name === "sqli-orderby-pg");
+    // the earlier auto-shield run left a virtual patch for this route: wait until it applies
+    await eventually(async () => (await sqli?.run(app))?.status === 403, 75_000, 1000);
+    await withSystem(cloud.db, (tx) => system.setGlobalKillSwitch(tx, true, "user:e2e"));
+    const t0 = Date.now();
+    await eventually(async () => (await sqli?.run(app))?.succeeded === true, 70_000, 500);
+    expect((Date.now() - t0) / 1000).toBeLessThanOrEqual(61);
+  }, 160_000);
 });

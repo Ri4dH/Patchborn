@@ -2,9 +2,11 @@
  * Cross-tenant operations that run as the owner role (withSystem). Each one is narrow and
  * documented; nothing here reads tenant data on behalf of a user (docs/09 T7).
  */
+import { newId } from "@patchborn/shared";
 import { asc, eq, inArray, sql } from "drizzle-orm";
 import type { Tx } from "./client.js";
 import {
+  adminAuditLog,
   environments,
   memberships,
   orgs,
@@ -22,6 +24,20 @@ export async function getGlobalKillSwitch(tx: Tx): Promise<boolean> {
     .from(platformSettings)
     .where(eq(platformSettings.key, KILL_SWITCH));
   return (row?.value as { enabled?: boolean } | undefined)?.enabled === true;
+}
+
+/** Appends an admin audit entry (who did what, when). */
+export async function auditAdminAction(
+  tx: Tx,
+  actor: string,
+  action: string,
+  payload: Record<string, unknown>,
+): Promise<void> {
+  await tx.insert(adminAuditLog).values({ id: newId("evt"), actor, action, payload });
+}
+
+export async function listAdminAudit(tx: Tx, limit = 50) {
+  return tx.select().from(adminAuditLog).orderBy(sql`${adminAuditLog.createdAt} desc`).limit(limit);
 }
 
 export async function setGlobalKillSwitch(tx: Tx, enabled: boolean, actor: string): Promise<void> {

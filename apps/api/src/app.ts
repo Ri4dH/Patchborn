@@ -6,6 +6,7 @@ import type { Auth, SessionResolver } from "./auth.js";
 import { errorHandler } from "./errors.js";
 import { registerGzipJson } from "./plugins/gzip-json.js";
 import { SdkAuth } from "./plugins/sdk-auth.js";
+import { registerAdminRoutes } from "./routes/admin.js";
 import { registerDashboardRoutes } from "./routes/dashboard.js";
 import { registerSdkRoutes } from "./routes/sdk.js";
 import type { ConfigSigner } from "./signing.js";
@@ -32,6 +33,8 @@ export interface DashboardOptions {
   origin: string;
   /** Better Auth instance mounted at /api/auth/* (absent in unit tests). */
   auth?: Auth;
+  /** User ids allowed to use platform admin endpoints (global kill switch). */
+  platformAdmins?: string[];
 }
 
 export interface BuildOptions {
@@ -67,6 +70,7 @@ export function buildApi(opts: BuildOptions): { app: FastifyInstance; deps: ApiD
   app.get("/healthz", async () => ({ ok: true }));
   registerSdkRoutes(app, deps);
   registerDashboardRoutes(app, deps);
+  registerAdminRoutes(app, deps);
   const auth = opts.dashboard?.auth;
   if (auth) {
     const handler = toNodeHandler(auth);

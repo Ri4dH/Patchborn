@@ -28,7 +28,10 @@ docs leave open had to be decided.
    in-flight request if events piled up; one request in flight; exponential backoff with
    jitter capped at 5 min; `Retry-After` honored; a 401 stops reporting (protection
    continues); other 4xx batches are dropped and counted.
-6. Route discovery (heartbeat route map) records `method + template + param names` on
+6. Heartbeats run every 54–60 s (jitter below the 60 s interval rather than ±10%) so a config
+   change such as the global kill switch reaches every SDK within 60 s (M3.8 AC). The API
+   caches the kill-switch flag for at most 1 s.
+7. Route discovery (heartbeat route map) records `method + template + param names` on
    response `finish`, only when a token is configured.
 
 ## Consequences

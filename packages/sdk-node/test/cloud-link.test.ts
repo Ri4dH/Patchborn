@@ -194,7 +194,7 @@ describe("ConfigPoller (M3.3)", () => {
       { status: 200, headers: {}, body: JSON.stringify(signConfig(sampleConfig(), key)) },
       { status: 304, headers: {}, body: "" },
     ];
-    expect(await p.heartbeat()).toBe(60_000);
+    expect(await p.heartbeat()).toBe(57_000);
     expect(agent.config.version).toBe(3);
     expect(agent.config.virtualPatches.has("0123456789abcdef0123456789abcdef")).toBe(true);
     expect(agent.modeFor("sql_injection", "x")).toBe("block");
@@ -253,7 +253,7 @@ describe("ConfigPoller (M3.3)", () => {
     ];
     const delays: number[] = [];
     for (let i = 0; i < 7; i++) delays.push(await p.heartbeat());
-    expect(delays[0]).toBe(60_000);
+    expect(delays[0]).toBe(57_000);
     expect(delays[6]).toBeGreaterThan(60_000);
     expect(agent.config.version).toBeNull();
   });

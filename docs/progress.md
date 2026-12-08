@@ -4,9 +4,9 @@ Source of truth for where the build is. Updated after every task. After a contex
 re-read `CLAUDE.md`, this file and the current milestone in `docs/12-roadmap.md`.
 
 ## Status
-- **Current milestone:** M3 — Cloud MVP
-- **In progress:** M3.8
-- **Next:** after M3.8, see docs/12-roadmap.md
+- **Current milestone:** M4 — Fix agent
+- **In progress:** M4.1
+- **Next:** after M4.1, see docs/12-roadmap.md
 - **Blocked / pending external:** M0.3 "green on main" pending a GitHub remote (runs
   locally via `pnpm ci:local`).
 
@@ -38,7 +38,8 @@ re-read `CLAUDE.md`, this file and the current milestone in `docs/12-roadmap.md`
 | M3.4 | b79e8c8 | apps/worker grouper (open/record/reopen/ineffective/suppress, auto-shield VP, config bump), pg-boss wiring; e2e attack→blocked ≤70s |
 | M3.5 | de8efa3 | Better Auth (GitHub; password only in dev/tests), personal org at sign-up, dashboard API (apps/envs/tokens/incidents/actions), CSRF origin check, RLS-scoped; ADR-0012 |
 | M3.6 | de6daba | Next.js dashboard: apps, overview, setup+tokens, incidents list/detail+timeline+actions, login; runtime /api proxy; e2e renders real data; ADR-0013 |
-| M3.7 | (this commit) | notify job: Resend email (no SDK dep), plain-language templates without payloads, 1/hour/incident debounce, opt-out |
+| M3.7 | 850a972 | notify job: Resend email (no SDK dep), plain-language templates without payloads, 1/hour/incident debounce, opt-out |
+| M3.8 | (this commit) | Dockerfile + Fly configs + deploy runbook (nothing deployed), Sentry scrubbed, admin kill switch (fresh session, audited); e2e SDK off ≤60s; ADR-0014 |
 
 ## Reports
 - [M0](reports/M0.md)
