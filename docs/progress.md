@@ -24,10 +24,10 @@ re-read `CLAUDE.md`, this file and the current milestone in `docs/12-roadmap.md`
 | M1.4 | 6a08caf | pg + mysql lexers, totality/linear-time properties |
 | M1.5 | 5e97993 | SQL detector, corpora (1150+ attack, 5700 benign), ADR-0004 |
 | M1.6 | a10909d | pg/mysql2 sinks, fail-open, conventions; 38 real-DB integration tests; ADR-0005 |
-| M1.7 | 7416471 | stack capture, app-frame filter, source-mapped TS lines |
 | M1.7 | 4a9c4bb | stack capture, app-frame filter, source-mapped TS lines |
 | M1.8 | 50a61b9 | decision logic, local-only stderr, blocked error, expressErrorHandler; e2e 19/19 |
-| M1.9 | (this commit) | bench harness; budgets met (ADR-0006) |
+| M1.9 | 926a444 | bench harness; budgets met (ADR-0006) |
 
 ## Reports
 - [M0](reports/M0.md)
+- [M1](reports/M1.md)
