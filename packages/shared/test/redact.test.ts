@@ -146,6 +146,13 @@ describe("redact: named credential formats (ADR-0003)", () => {
     expect(redact("abc_def-0123ghij_klmn-4567opqr_stuv89")).toBe("[secret]");
   });
 
+  it("masks secret-looking segments inside URL paths", () => {
+    expect(redact(`/reset/${"a1".repeat(20)}`)).toBe("/reset/[secret]");
+    expect(redact(`/api/files/${"q7k2m9x4".repeat(5)}/download`)).toBe(
+      "/api/files/[secret]/download",
+    );
+  });
+
   it("keeps long lower-case words, slugs and paths without digits readable", () => {
     const slug = "this-is-a-very-long-blog-post-title-slug";
     expect(redact(slug)).toBe(slug);

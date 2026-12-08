@@ -92,6 +92,16 @@ function looksLikeSecret(run: string): boolean {
   return !upper && lower && digit && !run.includes("/");
 }
 
+/** Masks a whole secret-looking run, or the secret-looking `/`-separated segments of a path. */
+function maskRun(run: string): string {
+  if (looksLikeSecret(run)) return "[secret]";
+  if (!run.includes("/")) return run;
+  return run
+    .split("/")
+    .map((seg) => (seg.length >= 32 && looksLikeSecret(seg) ? "[secret]" : seg))
+    .join("/");
+}
+
 /**
  * Masks private-key blocks, well-known credential formats, emails, JWTs, long hex/base64
  * secrets, card numbers and password/token/api_key values. Does not truncate. Input must be bounded by the caller (see module docs).
@@ -107,7 +117,7 @@ export function redact(text: string): string {
       (_m, local: string, domain: string, tld: string) => `${local}***@${domain}***.${tld}`,
     )
     .replace(CARD_RE, (m) => (luhnValid(m.replace(/[ -]/g, "")) ? "[card]" : m))
-    .replace(SECRET_RUN_RE, (m) => (looksLikeSecret(m) ? "[secret]" : m));
+    .replace(SECRET_RUN_RE, maskRun);
 }
 
 /** Truncates to `max` UTF-16 code units (ellipsis included), never splitting a surrogate pair. */

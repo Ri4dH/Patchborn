@@ -1,0 +1,31 @@
+{
+  "name": "@patchborn/api",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Fastify API: SDK ingest, dashboard API, webhooks (docs/06)",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run --passWithNoTests",
+    "test:integration": "vitest run -c vitest.integration.config.ts",
+    "start": "node --enable-source-maps dist/server.js"
+  },
+  "dependencies": {
+    "@patchborn/db": "workspace:*",
+    "@patchborn/jobs": "workspace:*",
+    "@patchborn/shared": "workspace:*",
+    "fastify": "5.12.8",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@testcontainers/postgresql": "12.2.2",
+    "testcontainers": "12.2.2"
+  }
+}

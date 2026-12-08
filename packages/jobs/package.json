@@ -1,0 +1,22 @@
+{
+  "name": "@patchborn/jobs",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Job queue names, payload schemas and the pg-boss queue (docs/06 §Worker jobs)",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "pg-boss": "12.41.0",
+    "zod": "4.6.7"
+  }
+}

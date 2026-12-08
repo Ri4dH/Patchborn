@@ -5,8 +5,8 @@ re-read `CLAUDE.md`, this file and the current milestone in `docs/12-roadmap.md`
 
 ## Status
 - **Current milestone:** M3 — Cloud MVP
-- **In progress:** M3.2
-- **Next:** after M3.2, see docs/12-roadmap.md
+- **In progress:** M3.3
+- **Next:** after M3.3, see docs/12-roadmap.md
 - **Blocked / pending external:** M0.3 "green on main" pending a GitHub remote (runs
   locally via `pnpm ci:local`).
 
@@ -32,7 +32,8 @@ re-read `CLAUDE.md`, this file and the current milestone in `docs/12-roadmap.md`
 | M2.3 | 742bece | SSRF detector, http/https/fetch, dns+net connect guard, rebinding test, e2e /preview blocked; ADR-0009 |
 | M2.4 | b06a4b1 | compat matrix 28/28 on Node 22+24 (CJS/ESM × Express 4/5); CI jobs |
 | M2.5 | 67438cf | publish-ready SDK 0.1.0-beta.0, pack:verify (quickstart 403 in ~5s), release workflow; not published (ADR-0010) |
-| M3.1 | (this commit) | packages/db: schema, migrations, RLS (app_rls role), event store + projections, repos; 43 integration tests |
+| M3.1 | 81334a6 | packages/db: schema, migrations, RLS (app_rls role), event store + projections, repos; 43 integration tests |
+| M3.2 | (this commit) | Fastify API: token auth, signed heartbeat config + ETag, gzip events ingest with re-redaction; packages/jobs; 11 int + 15 unit tests |
 
 ## Reports
 - [M0](reports/M0.md)
