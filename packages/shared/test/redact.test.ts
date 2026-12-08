@@ -241,11 +241,19 @@ describe("redact: properties", () => {
       "-----BEGIN PRIVATE KEY-----".repeat(2400),
       "ghp_".repeat(16384),
       "xoxb-".repeat(13000),
+      "a".repeat(65536),
+      "secret".repeat(10000),
+      "a.".repeat(32768),
     ];
     for (const s of inputs) {
-      const start = performance.now();
-      redactInputSnippet(s);
-      expect(performance.now() - start).toBeLessThan(50);
+      // best of 3: measures the algorithm, not scheduler noise from parallel test files
+      let best = Number.POSITIVE_INFINITY;
+      for (let k = 0; k < 3; k++) {
+        const start = performance.now();
+        redactInputSnippet(s);
+        best = Math.min(best, performance.now() - start);
+      }
+      expect(best, s.slice(0, 12)).toBeLessThan(5);
     }
   });
 });

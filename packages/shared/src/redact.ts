@@ -2,8 +2,8 @@
  * Redaction rules shared by the SDK and the cloud (docs/09 §Redaction rules).
  * The cloud re-applies them as defense in depth, so `redact` must be idempotent.
  *
- * All regexes are linear in practice. The key=value rule can backtrack on long word
- * runs, so callers must bound their input: the snippet helpers cap it at
+ * All regexes use bounded quantifiers where backtracking is possible, so masking is linear
+ * in the input. Callers still bound their input: the snippet helpers cap it at
  * {@link MAX_SCAN_CHARS} before masking.
  */
 
@@ -20,9 +20,10 @@ const ELLIPSIS = "…";
 
 const JWT_RE = /eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*/g;
 const KEY_VALUE_RE =
-  /((?:password|passwd|token|api[_-]?key|secret)[\w-]*["']?\s*[=:]\s*["']?)([^\s&"',;]+)/gi;
+  /((?:password|passwd|token|api[_-]?key|secret)[\w-]{0,32}["']?\s{0,8}[=:]\s{0,8}["']?)([^\s&"',;]+)/gi;
+// Quantifiers are bounded (RFC 5321 limits) so long runs without "@" stay linear.
 const EMAIL_RE =
-  /([A-Za-z0-9._%+-])[A-Za-z0-9._%+-]*@([A-Za-z0-9])[A-Za-z0-9-]*(?:\.[A-Za-z0-9-]+)*\.([A-Za-z]{2,})\b/g;
+  /([A-Za-z0-9._%+-])[A-Za-z0-9._%+-]{0,63}@([A-Za-z0-9])[A-Za-z0-9-]{0,62}(?:\.[A-Za-z0-9-]{1,63}){0,8}\.([A-Za-z]{2,24})\b/g;
 const CARD_RE = /\b(?:\d[ -]?){12,18}\d\b/g;
 const SECRET_RUN_RE = /[A-Za-z0-9+/=_-]{32,}/g;
 const HEX_RE = /^[0-9a-fA-F]+$/;
