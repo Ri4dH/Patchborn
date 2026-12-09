@@ -39,17 +39,26 @@ export function renderIncidentEmail(
   const location = frame?.file ? ` reached ${frame.file}:${frame.line ?? "?"}` : "";
   const blocked = inc.blockedCount > 0;
   const link = `${dashboardOrigin}/incidents/${inc.id}`;
+  const selfAttack = (inc as { origin?: string }).origin === "self_attack";
   const lines: Record<NotifyKind, { subject: string; body: string[] }> = {
-    incident_opened: {
-      subject: `${blocked ? "Blocked" : "Detected"}: ${d.name} attempt on ${where} (${appName})`,
-      body: [
-        `Someone tried to ${d.plain}. The ${d.name} attempt on ${where}${location}.`,
-        blocked
-          ? `${BRAND.name} blocked it.`
-          : `${BRAND.name} is watching (monitor mode); the code path is now protected by a virtual patch if auto-shield is on.`,
-        "Next: if auto-fix is on, a pull request with a fix and a replay test will follow. You don't need to do anything right now.",
-      ],
-    },
+    incident_opened: selfAttack
+      ? {
+          subject: `Found before attackers did: ${d.name} on ${where} (${appName}, staging)`,
+          body: [
+            `${BRAND.name}'s self-attack on your staging environment showed that someone could ${d.plain}: the ${d.name} test on ${where}${location}.`,
+            "No real attacker was involved. Next: if auto-fix is on, a pull request with a fix and a replay test will follow.",
+          ],
+        }
+      : {
+          subject: `${blocked ? "Blocked" : "Detected"}: ${d.name} attempt on ${where} (${appName})`,
+          body: [
+            `Someone tried to ${d.plain}. The ${d.name} attempt on ${where}${location}.`,
+            blocked
+              ? `${BRAND.name} blocked it.`
+              : `${BRAND.name} is watching (monitor mode); the code path is now protected by a virtual patch if auto-shield is on.`,
+            "Next: if auto-fix is on, a pull request with a fix and a replay test will follow. You don't need to do anything right now.",
+          ],
+        },
     fix_proposed: {
       subject: `Fix ready to review: ${d.name} on ${where} (${appName})`,
       body: [

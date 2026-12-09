@@ -1,4 +1,4 @@
-import type { DetectionEvent } from "@patchborn/shared/schemas";
+import type { DetectionEvent, SdkEvent } from "@patchborn/shared/schemas";
 import type { Agent } from "../agent.js";
 import { retryAfterMs, type Transport } from "./transport.js";
 
@@ -25,7 +25,7 @@ export function backoffDelay(attempt: number, random: () => number = Math.random
  * first blocked event of a fingerprint; never more than one request in flight.
  */
 export class Reporter {
-  private buffer: DetectionEvent[] = [];
+  private buffer: SdkEvent[] = [];
   private inFlight: Promise<void> | null = null;
   private failures = 0;
   private notBefore = 0;
@@ -80,6 +80,17 @@ export class Reporter {
     if (urgent) void this.flush();
   }
 
+  /** Queues an event that must reach the cloud now (self-attack `probe_seen`, docs/08). */
+  enqueueUrgent(event: SdkEvent): void {
+    if (this.disabled) return;
+    if (this.buffer.length >= this.o.maxBuffer) {
+      this.buffer.shift();
+      this.agent.counters.droppedEvents++;
+    }
+    this.buffer.push(event);
+    void this.flush();
+  }
+
   /** Sends one batch if allowed. Never rejects. */
   flush(): Promise<void> {
     if (this.inFlight) return this.inFlight;
@@ -94,7 +105,7 @@ export class Reporter {
     return this.inFlight;
   }
 
-  private async send(batch: DetectionEvent[]): Promise<void> {
+  private async send(batch: SdkEvent[]): Promise<void> {
     try {
       const res = await this.transport.post(
         "/v1/sdk/events",
@@ -138,7 +149,7 @@ export class Reporter {
     }
   }
 
-  private requeue(batch: DetectionEvent[]): void {
+  private requeue(batch: SdkEvent[]): void {
     this.buffer = [...batch, ...this.buffer];
     const excess = this.buffer.length - this.o.maxBuffer;
     if (excess > 0) {

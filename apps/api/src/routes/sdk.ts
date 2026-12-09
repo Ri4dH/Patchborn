@@ -3,6 +3,8 @@ import {
   getEnvironment,
   insertDetections,
   listActiveVirtualPatches,
+  markProbeSeen,
+  selfAttackSettingsOf,
   system,
   touchSdkToken,
   upsertInstance,
@@ -11,12 +13,20 @@ import {
   withSystem,
 } from "@patchborn/db";
 import { QUEUES } from "@patchborn/jobs";
-import { redact, redactInputSnippet, redactOperationSnippet, truncate } from "@patchborn/shared";
+import {
+  deriveProbeKey,
+  PROBE_KID,
+  redact,
+  redactInputSnippet,
+  redactOperationSnippet,
+  truncate,
+} from "@patchborn/shared";
 import {
   type DetectionEvent,
   EventBatchEnvelope,
   type EventBatchResponse,
   HeartbeatRequest,
+  type ProbeSeenEvent,
   SdkEvent,
 } from "@patchborn/shared/schemas";
 import type { FastifyInstance } from "fastify";
@@ -72,7 +82,13 @@ export function registerSdkRoutes(app: FastifyInstance, deps: ApiDeps): void {
       const env = await getEnvironment(tx, p.environmentId);
       const settings = await getAppSettings(tx, p.appId);
       const vps = await listActiveVirtualPatches(tx, p.environmentId);
-      return { version: env.configVersion, settings, vps: vps.map((v) => v.fingerprint) };
+      const selfAttack = env.name === "staging" && env.baseUrl ? selfAttackSettingsOf(env) : null;
+      return {
+        version: env.configVersion,
+        settings,
+        vps: vps.map((v) => v.fingerprint),
+        selfAttack: selfAttack?.enabled === true,
+      };
     });
 
     if (hb.gitSha !== "unknown") {
@@ -86,6 +102,14 @@ export function registerSdkRoutes(app: FastifyInstance, deps: ApiDeps): void {
         },
         { singletonKey: `${p.environmentId}:${hb.gitSha}` },
       );
+      // docs/08 §Scheduling: self-attack staging after each new deployment (runner debounces 6 h)
+      if (data.selfAttack) {
+        await deps.jobs.send(
+          QUEUES.selfAttack,
+          { orgId: p.orgId, environmentId: p.environmentId, trigger: "deploy" },
+          { singletonKey: `selfattack:${p.environmentId}:${hb.gitSha}` },
+        );
+      }
     }
 
     const etag = `"${data.version}"`;
@@ -101,6 +125,13 @@ export function registerSdkRoutes(app: FastifyInstance, deps: ApiDeps): void {
         virtualPatches: data.vps,
         globalKillSwitch: await globalKillSwitch(),
         now: new Date(deps.now()),
+        ...(data.selfAttack && deps.env.probeKeySecret
+          ? {
+              probeKeys: [
+                { kid: PROBE_KID, key: deriveProbeKey(deps.env.probeKeySecret, p.environmentId) },
+              ],
+            }
+          : {}),
       },
       deps.env.ipSaltSecret,
     );
@@ -115,7 +146,7 @@ export function registerSdkRoutes(app: FastifyInstance, deps: ApiDeps): void {
 
     const detections: DetectionEvent[] = [];
     const rejected: EventBatchResponse["rejected"] = [];
-    let probes = 0;
+    const probes: ProbeSeenEvent[] = [];
     for (const raw of envelope.events) {
       const parsed = SdkEvent.safeParse(raw);
       if (!parsed.success) {
@@ -127,7 +158,13 @@ export function registerSdkRoutes(app: FastifyInstance, deps: ApiDeps): void {
         continue;
       }
       if (parsed.data.type === "detection") detections.push(reRedact(parsed.data));
-      else probes++; // probe_seen: self-attack (M6)
+      else probes.push(parsed.data); // probe_seen: ownership handshake (docs/08)
+    }
+    if (probes.length > 0) {
+      await withOrg(deps.db, { orgId: p.orgId }, async (tx) => {
+        for (const pr of probes)
+          await markProbeSeen(tx, p.environmentId, pr.runId, pr.nonce, new Date(deps.now()));
+      });
     }
 
     const inserted = await withOrg(deps.db, { orgId: p.orgId }, (tx) =>
@@ -145,7 +182,7 @@ export function registerSdkRoutes(app: FastifyInstance, deps: ApiDeps): void {
         { singletonKey: p.environmentId },
       );
     }
-    const body: EventBatchResponse = { accepted: detections.length + probes, rejected };
+    const body: EventBatchResponse = { accepted: detections.length + probes.length, rejected };
     return reply.status(202).send(body);
   });
 }

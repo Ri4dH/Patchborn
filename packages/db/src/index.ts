@@ -9,6 +9,7 @@ export * from "./repositories/fix-outputs.js";
 export * from "./repositories/incidents.js";
 export * from "./repositories/notifications.js";
 export * from "./repositories/reports.js";
+export * from "./repositories/self-attack.js";
 export * from "./repositories/telemetry.js";
 export * from "./repositories/tenancy.js";
 export * as schema from "./schema/index.js";

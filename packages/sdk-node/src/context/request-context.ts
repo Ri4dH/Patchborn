@@ -14,6 +14,8 @@ export interface RequestContext {
   blocked: boolean;
   userIdHash: string | null;
   probeNonce: string | null;
+  /** Verified self-attack run of this request (docs/08); its detections never block. */
+  probeRunId: string | null;
   /** Fingerprints already reported for this request (one event per fingerprint). */
   reported: Set<string> | null;
   /**
@@ -44,6 +46,7 @@ export function createRequestContext(
     blocked: false,
     userIdHash: null,
     probeNonce: null,
+    probeRunId: null,
     reported: null,
     framework: null,
   };

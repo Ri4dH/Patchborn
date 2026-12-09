@@ -9,6 +9,7 @@ export * from "./fingerprint.js";
 export * from "./ids.js";
 export * from "./incident-state.js";
 export * from "./plans.js";
+export * from "./probe.js";
 export * from "./redact.js";
 export * from "./retention.js";
 export * from "./sdk-token.js";

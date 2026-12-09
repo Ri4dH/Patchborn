@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { DETECTOR_IDS, type DetectorId, type Mode, ulid } from "@patchborn/shared";
-import type { DetectionEvent } from "@patchborn/shared/schemas";
+import type { DetectionEvent, ProbeSeenEvent } from "@patchborn/shared/schemas";
 import type { EnvSettings } from "./config/env.js";
 import { detectGitSha } from "./config/git-sha.js";
 import type { SdkConfig } from "./config/verify.js";
@@ -27,6 +27,8 @@ export interface EffectiveConfig {
   ipHashSalt: string | null;
   sampleRate: number;
   killSwitch: boolean;
+  /** Self-attack probe keys from the signed config (docs/08); empty unless enabled. */
+  probeKeys: readonly Buffer[];
 }
 
 /** A library or framework the SDK hooked, reported in heartbeats. */
@@ -60,6 +62,7 @@ export function defaultConfig(modeOverride: Mode | null): EffectiveConfig {
     ipHashSalt: null,
     sampleRate: 1,
     killSwitch: false,
+    probeKeys: [],
   };
 }
 
@@ -109,6 +112,19 @@ export class Agent {
     return () => this.listeners.delete(listener);
   }
 
+  /** Probe run+nonce pairs already reported (one `probe_seen` each). */
+  readonly probesSeen = new Set<string>();
+  /** Set by install: sends `probe_seen` immediately (ownership handshake, docs/08). */
+  probeListener: ((event: ProbeSeenEvent) => void) | null = null;
+
+  emitProbeSeen(event: ProbeSeenEvent): void {
+    try {
+      this.probeListener?.(event);
+    } catch (err) {
+      this.internalError("probe listener", err);
+    }
+  }
+
   /** Delivers an event to every listener; a throwing listener is counted, never rethrown. */
   emitDetection(event: DetectionEvent): void {
     for (const l of this.listeners) {
@@ -156,6 +172,9 @@ export class Agent {
       ipHashSalt: c.ipHashSalt,
       sampleRate: c.sampleRate,
       killSwitch: c.killSwitch,
+      probeKeys: c.probe.enabled
+        ? c.probe.nonceKeys.map((k) => Buffer.from(k.key, "base64")).filter((b) => b.length >= 16)
+        : [],
     };
     this.log.debug(`applied config v${c.version} (kill switch: ${c.killSwitch})`);
   }

@@ -4,6 +4,7 @@ import type { Agent } from "../agent.js";
 import { createRequestContext } from "../context/request-context.js";
 import { routeTemplate } from "../context/route.js";
 import type { CorePatch } from "../patches.js";
+import { attachProbe } from "../probe.js";
 import { getState } from "../state.js";
 import { type AnyFunction, wrapMethod } from "../util/patch.js";
 
@@ -26,6 +27,7 @@ function wrapEmit(agent: Agent, original: AnyFunction): AnyFunction {
         (args[2] as http.ServerResponse | undefined) ?? null,
       );
       agent.counters.requests++;
+      attachProbe(agent, ctx, ctx.req);
       if (agent.routeDiscovery && ctx.res) {
         const req = ctx.req as http.IncomingMessage & { params?: Record<string, unknown> };
         ctx.res.once("finish", () => {

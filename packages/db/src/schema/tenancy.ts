@@ -88,6 +88,11 @@ export const environments = pgTable(
       .references(() => orgs.id, { onDelete: "cascade" }),
     name: text().notNull(), // production | staging
     baseUrl: text(),
+    /**
+     * Self-attack opt-in (docs/08): `{ enabled, allowMutatingMethods, acknowledgedBy,
+     * acknowledgedAt }`; only for environments named "staging" with a base URL.
+     */
+    selfAttack: jsonb(),
     /** Monotonic SdkConfig version, bumped on any config-relevant change. */
     configVersion: integer().notNull().default(1),
     createdAt: now(),

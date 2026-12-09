@@ -71,3 +71,13 @@ export type AppSettingsPatch = z.infer<typeof AppSettingsPatch>;
 export function defaultAppSettings(): AppSettings {
   return AppSettings.parse({});
 }
+
+/** Self-attack opt-in of a staging environment (docs/08 §Safety rules 3 and 5). */
+export const SelfAttackSettings = z.object({
+  enabled: z.boolean(),
+  /** POST/PUT/PATCH/DELETE probes; off by default (they can change staging data). */
+  allowMutatingMethods: z.boolean(),
+  acknowledgedBy: z.string(),
+  acknowledgedAt: z.iso.datetime(),
+});
+export type SelfAttackSettings = z.infer<typeof SelfAttackSettings>;

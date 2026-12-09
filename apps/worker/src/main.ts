@@ -28,6 +28,15 @@ const deps: WorkerDeps = {
   dashboardOrigin: env.DASHBOARD_ORIGIN,
   slack: new HttpSlackSender(),
 };
+if (env.PROBE_KEY_SECRET) {
+  if (env.SELF_ATTACK_ALLOW_INTERNAL_TARGETS === "true" && process.env.NODE_ENV === "production") {
+    throw new Error("SELF_ATTACK_ALLOW_INTERNAL_TARGETS must not be enabled in production");
+  }
+  deps.selfAttack = {
+    probeKeySecret: env.PROBE_KEY_SECRET,
+    allowInternalTargets: env.SELF_ATTACK_ALLOW_INTERNAL_TARGETS === "true",
+  };
+}
 
 // GitHub App (onboarding and fix PRs); the fix pipeline also needs the agents (ant apply)
 const github =
@@ -67,6 +76,7 @@ for (const name of Object.keys(HANDLERS) as QueueName[]) {
 await queue.boss.schedule(QUEUES.quietCheck, "*/15 * * * *");
 await queue.boss.schedule(QUEUES.retention, "0 3 * * *");
 await queue.boss.schedule(QUEUES.reportsMonthly, "0 6 1 * *");
+await queue.boss.schedule(QUEUES.selfAttack, "0 5 * * 1"); // weekly sweep (docs/08)
 
 // safety net: schedule grouping for environments whose ingest-time job was lost
 const sweep = setInterval(() => {

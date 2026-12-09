@@ -9,6 +9,7 @@ export const QUEUES = {
   verifyDeploy: "fix.verify-deploy",
   quietCheck: "incident.quiet-check",
   onboardingPr: "onboarding.pr",
+  selfAttack: "selfattack.run",
   reportsMonthly: "reports.monthly",
   retention: "retention",
 } as const;
@@ -33,6 +34,14 @@ export const JOB_PAYLOADS = {
   }),
   [QUEUES.quietCheck]: z.object({}).default({}),
   [QUEUES.onboardingPr]: z.object({ orgId: Id, appId: Id, userId: Id }),
+  /** One environment's run, or (no environmentId) the weekly sweep over all opted-in ones. */
+  [QUEUES.selfAttack]: z
+    .object({
+      orgId: Id.optional(),
+      environmentId: Id.optional(),
+      trigger: z.enum(["manual", "schedule", "deploy"]).default("schedule"),
+    })
+    .default({ trigger: "schedule" }),
   [QUEUES.reportsMonthly]: z
     .object({
       month: z
@@ -55,6 +64,25 @@ export interface SendOptions {
 /** What producers need from the job system. */
 export interface JobQueue {
   send<Q extends QueueName>(queue: Q, data: JobPayload<Q>, opts?: SendOptions): Promise<void>;
+}
+
+/**
+ * pg-boss queue options. Fix attempts and self-attack runs are singletons per key and are
+ * never retried by the queue: a retry would start another paid agent session or resend
+ * attack traffic; their handlers decide retries themselves (docs/07, docs/08).
+ */
+export function queueOptions(name: QueueName): {
+  policy: "stately" | "standard";
+  retryLimit: number;
+  retryBackoff?: boolean;
+  expireInSeconds?: number;
+} {
+  if (name === QUEUES.fixStart)
+    return { policy: "stately", retryLimit: 0, expireInSeconds: 3 * 3600 };
+  if (name === QUEUES.selfAttack)
+    return { policy: "stately", retryLimit: 0, expireInSeconds: 3600 };
+  const stately = name === QUEUES.group || name === QUEUES.verifyDeploy;
+  return { policy: stately ? "stately" : "standard", retryLimit: 3, retryBackoff: true };
 }
 
 /** In-memory queue for tests and single-process local runs. */
@@ -104,7 +132,7 @@ export class PgBossJobQueue implements JobQueue {
     await boss.start();
     for (const name of Object.values(QUEUES)) {
       await boss.createQueue(name, {
-        policy: name === QUEUES.group || name === QUEUES.verifyDeploy ? "stately" : "standard",
+        ...queueOptions(name),
       });
     }
     return new PgBossJobQueue(boss);

@@ -22,3 +22,7 @@ export * from "./notify/slack.js";
 export * from "./notify/templates.js";
 export * from "./onboarding/handler.js";
 export * from "./onboarding/plan.js";
+export * from "./selfattack/payloads.js";
+export * from "./selfattack/plan.js";
+export * from "./selfattack/runner.js";
+export * from "./selfattack/target.js";

@@ -12,6 +12,10 @@ export const WorkerEnvSchema = z.object({
   SENTRY_DSN: z.string().optional(),
   GITHUB_APP_ID: z.string().optional(),
   GITHUB_APP_PRIVATE_KEY: z.string().optional(),
+  /** Self-attack probe key secret (docs/08); must equal the API's. Unset → self-attack off. */
+  PROBE_KEY_SECRET: z.string().min(32).optional(),
+  /** Development only: allow self-attack targets on loopback/private addresses. */
+  SELF_ATTACK_ALLOW_INTERNAL_TARGETS: z.enum(["true", "false"]).default("false"),
   /** Wall-clock cap per agent session, minutes. */
   FIX_SESSION_TIMEOUT_MIN: z.coerce.number().int().min(5).max(180).default(60),
   NODE_ENV: z.string().default("development"),

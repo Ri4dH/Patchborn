@@ -15,6 +15,9 @@ import { InMemoryJobQueue } from "@patchborn/jobs";
 import { newId } from "@patchborn/shared";
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from "@testcontainers/postgresql";
 
+/** Self-attack probe key secret shared by the e2e API and worker (docs/08). */
+export const E2E_PROBE_KEY_SECRET = "e2e-probe-key-secret-e2e-probe-key-00";
+
 export interface Cloud {
   url: string;
   db: Db;
@@ -44,7 +47,10 @@ export async function startCloud(
     db,
     jobs,
     signer: LocalKeySigner.fromPem("k1", key.privatePem),
-    env: { ipSaltSecret: "e2e-salt-secret-e2e-salt-secret-00" },
+    env: {
+      ipSaltSecret: "e2e-salt-secret-e2e-salt-secret-00",
+      probeKeySecret: E2E_PROBE_KEY_SECRET,
+    },
     ...(opts.github
       ? {
           github: opts.github,

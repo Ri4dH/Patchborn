@@ -59,7 +59,10 @@ const { app } = buildApi({
   db,
   jobs,
   signer: LocalKeySigner.fromPem(env.CONFIG_SIGNING_KID, env.CONFIG_SIGNING_KEY),
-  env: { ipSaltSecret: env.IP_SALT_SECRET },
+  env: {
+    ipSaltSecret: env.IP_SALT_SECRET,
+    ...(env.PROBE_KEY_SECRET ? { probeKeySecret: env.PROBE_KEY_SECRET } : {}),
+  },
   logger: true,
   dashboard: {
     sessions: new BetterAuthSessions(auth),

@@ -88,8 +88,10 @@ export function decide(
     appFrameFunction: appFrame?.function ?? null,
     routeTemplate: routeKey(route.method, route.template),
   });
-  const mode = agent.modeFor(result.detector, fingerprint);
-  if (mode === "off") return ALLOW;
+  const configured = agent.modeFor(result.detector, fingerprint);
+  if (configured === "off") return ALLOW;
+  // verified self-attack probes are observed, never blocked: the sink must be reached (docs/08)
+  const mode = ctx.probeRunId ? "monitor" : configured;
   const blocked = mode === "block";
 
   const event: DetectionEvent = {
@@ -116,7 +118,7 @@ export function decide(
     gitSha: agent.gitSha,
     ipHash: hashIp(ctx, agent.config.ipHashSalt),
     userIdHash: ctx.userIdHash,
-    probeRunId: null,
+    probeRunId: ctx.probeRunId,
   };
 
   agent.counters.detections++;

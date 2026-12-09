@@ -31,6 +31,7 @@ function connectCloud(agent: Agent, token: string): void {
     `${BRAND.npmScope}/node@${SDK_VERSION}`,
   );
   const reporter = new Reporter(agent, transport);
+  agent.probeListener = (e) => reporter.enqueueUrgent(e);
   agent.onDetection((e) => {
     reporter.enqueue(e);
     // serverless (Next.js / Vercel): keep the function alive until the event is sent

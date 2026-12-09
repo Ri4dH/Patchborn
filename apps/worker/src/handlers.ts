@@ -12,6 +12,7 @@ import { handleQuietCheck, handleRetention, handleVerifyDeploy } from "./jobs/li
 import { handleNotify } from "./jobs/notify.js";
 import { handleMonthlyReports } from "./jobs/reports.js";
 import { handleOnboardingPr } from "./onboarding/handler.js";
+import { handleSelfAttack } from "./selfattack/runner.js";
 
 type Handler<Q extends QueueName> = (deps: WorkerDeps, payload: JobPayload<Q>) => Promise<unknown>;
 
@@ -22,6 +23,7 @@ export const HANDLERS: { [Q in QueueName]?: Handler<Q> } = {
   [QUEUES.verifyDeploy]: handleVerifyDeploy,
   [QUEUES.onboardingPr]: handleOnboardingPr,
   [QUEUES.reportsMonthly]: handleMonthlyReports,
+  [QUEUES.selfAttack]: handleSelfAttack,
   [QUEUES.quietCheck]: (deps) => handleQuietCheck(deps),
   [QUEUES.retention]: (deps) => handleRetention(deps),
   [QUEUES.fixStart]: async (deps, payload) => {

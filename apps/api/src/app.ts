@@ -13,11 +13,14 @@ import { registerDashboardRoutes } from "./routes/dashboard.js";
 import { type GitHubOptions, registerGitHubRoutes } from "./routes/github.js";
 import { registerReportRoutes } from "./routes/reports.js";
 import { registerSdkRoutes } from "./routes/sdk.js";
+import { registerSelfAttackRoutes } from "./routes/self-attack.js";
 import type { ConfigSigner } from "./signing.js";
 
 /** Runtime settings the API needs (validated from env in server.ts). */
 export interface ApiEnv {
   ipSaltSecret: string;
+  /** Derives per-environment self-attack probe keys (docs/08); absent → self-attack off. */
+  probeKeySecret?: string;
 }
 
 /** Collaborators injected into the API (London-school tests replace them). */
@@ -92,6 +95,7 @@ export function buildApi(opts: BuildOptions): { app: FastifyInstance; deps: ApiD
   registerGitHubRoutes(app, deps);
   registerBillingRoutes(app, deps);
   registerReportRoutes(app, deps);
+  registerSelfAttackRoutes(app, deps);
   const auth = opts.dashboard?.auth;
   if (auth) {
     const handler = toNodeHandler(auth);

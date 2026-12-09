@@ -1,4 +1,13 @@
-import { boolean, index, jsonb, pgTable, primaryKey, text, timestamp } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+} from "drizzle-orm/pg-core";
 
 const ts = () => timestamp({ withTimezone: true, mode: "date" });
 
@@ -132,4 +141,29 @@ export const monthlyReports = pgTable(
     generatedAt: ts().notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.appId, t.month] }), index().on(t.orgId)],
+);
+
+/**
+ * Self-attack runs (docs/08). Status: verifying → running → completed, or
+ * ownership_unverified / failed / skipped. Tenant table with RLS.
+ */
+export const selfAttackRuns = pgTable(
+  "self_attack_runs",
+  {
+    id: text().primaryKey(),
+    orgId: text().notNull(),
+    environmentId: text().notNull(),
+    status: text().notNull(),
+    trigger: text().notNull(),
+    nonce: text().notNull(),
+    /** Set by ingest when the target's SDK reports `probe_seen` (ownership proven). */
+    verifiedAt: ts(),
+    requestsSent: integer().notNull().default(0),
+    /** Run report: routes covered, findings by detector, coverage gaps. */
+    report: jsonb(),
+    error: text(),
+    startedAt: ts().notNull().defaultNow(),
+    finishedAt: ts(),
+  },
+  (t) => [index().on(t.environmentId, t.startedAt), index().on(t.orgId)],
 );

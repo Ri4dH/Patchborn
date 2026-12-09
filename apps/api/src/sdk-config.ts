@@ -15,6 +15,8 @@ export interface ConfigInputs {
   virtualPatches: string[];
   globalKillSwitch: boolean;
   now: Date;
+  /** Self-attack probe keys for an opted-in staging environment (docs/08). */
+  probeKeys?: { kid: string; key: string }[];
 }
 
 /** Per-org IP hash salt, derived (never stored) from a server secret (docs/10). */
@@ -40,7 +42,10 @@ export function buildSdkConfig(input: ConfigInputs, saltSecret: string): SdkConf
     ssrfAllowlist: input.settings.ssrfAllowlist.filter((h) => HOST_RE.test(h)),
     ipHashSalt: ipHashSalt(saltSecret, input.orgId),
     sampleRate: input.settings.sampleRate,
-    probe: { enabled: false, nonceKeys: [] },
+    probe: {
+      enabled: !off && (input.probeKeys?.length ?? 0) > 0,
+      nonceKeys: off ? [] : (input.probeKeys ?? []),
+    },
     killSwitch: off,
     issuedAt: input.now.toISOString(),
     expiresAt: new Date(input.now.getTime() + CONFIG_TTL_MS).toISOString(),

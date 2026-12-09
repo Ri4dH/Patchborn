@@ -245,3 +245,16 @@ export async function deleteStaleInstances(tx: Tx, now: Date): Promise<number> {
   const res = await tx.execute(sql`DELETE FROM instances WHERE last_heartbeat_at < ${cutoff}`);
   return res.rowCount ?? 0;
 }
+
+/** Staging environments opted in to self-attack, across orgs (weekly sweep, docs/08). */
+export async function selfAttackEnvironments(
+  tx: Tx,
+): Promise<{ orgId: string; environmentId: string }[]> {
+  const res = await tx.execute(
+    sql`SELECT org_id, id FROM environments WHERE name = 'staging' AND base_url IS NOT NULL AND (self_attack->>'enabled')::boolean IS TRUE`,
+  );
+  return (res.rows as { org_id: string; id: string }[]).map((r) => ({
+    orgId: r.org_id,
+    environmentId: r.id,
+  }));
+}

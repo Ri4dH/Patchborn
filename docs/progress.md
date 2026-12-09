@@ -5,8 +5,8 @@ re-read `CLAUDE.md`, this file and the current milestone in `docs/12-roadmap.md`
 
 ## Status
 - **Current milestone:** M6 — Expansion (M5 report: `docs/reports/M5.md`)
-- **In progress:** M6.2
-- **Next:** after M6.2, see docs/12-roadmap.md
+- **In progress:** M6.3
+- **Next:** after M6.3, see docs/12-roadmap.md
 - **Blocked / pending external (need real accounts, never called while building):**
   M0.3 green on main (GitHub remote) · M2.5 npm publish · M3.6 hallway test · M3.8 deploy ·
   M4.3/M4.7/M4.8 live agent session, PR on a test repo, full loop on staging · M4.9 live
@@ -59,7 +59,8 @@ re-read `CLAUDE.md`, this file and the current milestone in `docs/12-roadmap.md`
 | M5.5 | 54e9790 | settings page; recorded auto-fix consent required for any fix (API 422/409, worker skip); maxConcurrentFixes defers; Slack on Team (hooks.slack.com only, own debounce); block-mode banner; e2e: modes, allowlist add/remove, detector off reach a running SDK ≤ 61 s; ADR-0024 |
 | M5.6 | 1ee13f5 | docs/security-checklist.md maps every docs/09 item; nonce CSP (proxy.ts) replaces unsafe-inline; API runs its own SDK in block mode (e2e: real dist/server.js ingests every exploit, no self-detections); token-mint audit; instance retention 30 d; cookie flags tested; CodeQL/Renovate/audit in CI; security.txt; rotation runbook; open: reproducible SDK build, account deletion; ADR-0025 |
 | M5.7 | ce85649 | public landing page (plans from PLAN_LIMITS, redirect when signed in); launch runbook with go/no-go list; the launch itself is the founder's (pending external) |
-| M6.1 | (this commit) | Fastify 4/5 via fastify.initialization diagnostics channel (no patching); Next App Router bodies via Request body readers; waitUntil flush; compat Node 22/24 × CJS/ESM × Express 4/5 × Fastify 4/5 (56) + real next build/start (7); fixed fail-open gap in http emit; docs updated; ADR-0026 |
+| M6.1 | f541f6e | Fastify 4/5 via fastify.initialization diagnostics channel (no patching); Next App Router bodies via Request body readers; waitUntil flush; compat Node 22/24 × CJS/ESM × Express 4/5 × Fastify 4/5 (56) + real next build/start (7); fixed fail-open gap in http emit; docs updated; ADR-0026 |
+| M6.2 | (this commit) | SDK probe verification (HMAC, monitor for probes, probe_seen once); probe keys in signed config for opted-in staging; handshake via ingest; runner (target SSRF checks + IP pinning, plan, 5 rps/5000 cap, report); weekly + deploy scheduling; settings UI; 'found before attackers did' copy; e2e on real app + unverified target; fixed fix.start queue options; ADR-0027 |
 
 ## Reports
 - [M0](reports/M0.md)
