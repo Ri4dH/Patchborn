@@ -171,6 +171,16 @@ describe("dashboard pages (M3.6)", () => {
     expect(session).toMatch(/;\s*SameSite=Lax/i);
   });
 
+  it("landing page for visitors, apps for signed-in users (M5.7)", async () => {
+    const visitor = await fetch(`${ORIGIN}/`, { redirect: "manual" });
+    expect(visitor.status).toBe(200);
+    const html = await visitor.text();
+    expect(html).toContain("Start free");
+    expect(html).toContain("fix PR per month"); // Free plan limits come from PLAN_LIMITS
+    const member = await fetch(`${ORIGIN}/`, { headers: { cookie }, redirect: "manual" });
+    expect(member.headers.get("location")).toContain("/apps");
+  });
+
   it("docs are public: no session needed (M5.4)", async () => {
     const index = await fetch(`${ORIGIN}/docs`, { redirect: "manual" });
     expect(index.status).toBe(200);

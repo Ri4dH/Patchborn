@@ -5,8 +5,8 @@ re-read `CLAUDE.md`, this file and the current milestone in `docs/12-roadmap.md`
 
 ## Status
 - **Current milestone:** M5 — Launch readiness (M4 report: `docs/reports/M4.md`)
-- **In progress:** M5.7
-- **Next:** after M5.7, see docs/12-roadmap.md
+- **In progress:** M6.1
+- **Next:** after M6.1, see docs/12-roadmap.md
 - **Blocked / pending external (need real accounts, never called while building):**
   M0.3 green on main (GitHub remote) · M2.5 npm publish · M3.6 hallway test · M3.8 deploy ·
   M4.3/M4.7/M4.8 live agent session, PR on a test repo, full loop on staging · M4.9 live
@@ -57,7 +57,8 @@ re-read `CLAUDE.md`, this file and the current milestone in `docs/12-roadmap.md`
 | M5.3 | 8558483 | MonthlyReport contract; buildMonthlyReport replays events as of month end; monthly_reports snapshots (RLS) via reports.monthly; API JSON + PDF (own PDF writer, packages/reports); dashboard report page; numbers checked against raw SQL; RLS catalog guard test; ADR-0022 |
 | M5.4 | 34c457c | public /docs in the dashboard (quickstart, detection, privacy, FAQ) from typed content using real constants; test parses docs/09 commitments + subprocessors; e2e: docs public; RETENTION in shared; ADR-0023 |
 | M5.5 | 54e9790 | settings page; recorded auto-fix consent required for any fix (API 422/409, worker skip); maxConcurrentFixes defers; Slack on Team (hooks.slack.com only, own debounce); block-mode banner; e2e: modes, allowlist add/remove, detector off reach a running SDK ≤ 61 s; ADR-0024 |
-| M5.6 | (this commit) | docs/security-checklist.md maps every docs/09 item; nonce CSP (proxy.ts) replaces unsafe-inline; API runs its own SDK in block mode (e2e: real dist/server.js ingests every exploit, no self-detections); token-mint audit; instance retention 30 d; cookie flags tested; CodeQL/Renovate/audit in CI; security.txt; rotation runbook; open: reproducible SDK build, account deletion; ADR-0025 |
+| M5.6 | 1ee13f5 | docs/security-checklist.md maps every docs/09 item; nonce CSP (proxy.ts) replaces unsafe-inline; API runs its own SDK in block mode (e2e: real dist/server.js ingests every exploit, no self-detections); token-mint audit; instance retention 30 d; cookie flags tested; CodeQL/Renovate/audit in CI; security.txt; rotation runbook; open: reproducible SDK build, account deletion; ADR-0025 |
+| M5.7 | (this commit) | public landing page (plans from PLAN_LIMITS, redirect when signed in); launch runbook with go/no-go list; the launch itself is the founder's (pending external) |
 
 ## Reports
 - [M0](reports/M0.md)
