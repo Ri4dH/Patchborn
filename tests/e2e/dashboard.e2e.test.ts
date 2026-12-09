@@ -145,6 +145,17 @@ describe("dashboard pages (M3.6)", () => {
     expect(login.headers.get("strict-transport-security")).toContain("max-age");
   });
 
+  it("docs are public: no session needed (M5.4)", async () => {
+    const index = await fetch(`${ORIGIN}/docs`, { redirect: "manual" });
+    expect(index.status).toBe(200);
+    const privacy = await fetch(`${ORIGIN}/docs/privacy`, { redirect: "manual" });
+    expect(privacy.status).toBe(200);
+    const html = await privacy.text();
+    expect(html).toContain("never merge or deploy code");
+    expect(html).toContain("Subprocessors");
+    expect((await fetch(`${ORIGIN}/docs/nope`, { redirect: "manual" })).status).toBe(404);
+  });
+
   it("apps list, overview and setup render for the signed-in user", async () => {
     expect((await page("/apps")).html).toContain("shop");
     const overview = await page(`/apps/${appId}`);

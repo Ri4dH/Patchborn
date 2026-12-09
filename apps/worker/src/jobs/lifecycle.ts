@@ -12,7 +12,7 @@ import {
   withSystem,
 } from "@patchborn/db";
 import { type JobPayload, QUEUES } from "@patchborn/jobs";
-import { PLAN_LIMITS, planOf } from "@patchborn/shared";
+import { PLAN_LIMITS, planOf, RETENTION } from "@patchborn/shared";
 import type { WorkerDeps } from "../deps.js";
 
 /**
@@ -120,7 +120,7 @@ export async function handleQuietCheck(deps: WorkerDeps): Promise<string[]> {
 }
 
 /** Days after which agent sessions (and the repo code they held) are deleted (docs/09). */
-export const AGENT_SESSION_RETENTION_DAYS = 7;
+export const AGENT_SESSION_RETENTION_DAYS = RETENTION.agentSessionDays;
 
 /**
  * `retention` (cron, daily): detection partitions ahead, detections past each org's

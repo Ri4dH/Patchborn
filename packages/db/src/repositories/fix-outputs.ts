@@ -1,3 +1,4 @@
+import { RETENTION } from "@patchborn/shared";
 import { desc, eq, lt } from "drizzle-orm";
 import type { Tx } from "../client.js";
 import { fixAttempts, fixOutputs } from "../schema/index.js";
@@ -6,7 +7,7 @@ export type FixOutputRow = typeof fixOutputs.$inferSelect;
 export type PatchStage = "produced" | "validated" | "verified";
 
 /** Fix outputs are kept 30 days (docs/09 data inventory). */
-export const FIX_OUTPUT_RETENTION_DAYS = 30;
+export const FIX_OUTPUT_RETENTION_DAYS = RETENTION.fixOutputDays;
 
 /** Stores (or replaces) the outputs of one attempt. */
 export async function saveFixOutputs(
