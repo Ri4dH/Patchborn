@@ -12,7 +12,7 @@ import {
   SignedSdkConfig,
   VerifyResult,
 } from "../src/schemas/index.js";
-import { detectionEvent, fixReport, heartbeat, sdkConfig } from "./fixtures.js";
+import { detectionEvent, fixReport, heartbeat, modes, sdkConfig } from "./fixtures.js";
 
 describe("SDK → cloud wire schemas", () => {
   it("accepts a valid DetectionEvent and HeartbeatRequest", () => {
@@ -43,6 +43,16 @@ describe("SDK → cloud wire schemas", () => {
     ["bad git sha", { gitSha: "not-a-sha" }],
   ])("rejects a DetectionEvent with %s", (_name, change) => {
     expect(DetectionEvent.safeParse({ ...detectionEvent, ...change }).success).toBe(false);
+  });
+
+  it("settings refuse block for monitor-only detectors (M6.4)", async () => {
+    const { AppSettingsPatch } = await import("../src/schemas/settings.js");
+    expect(
+      AppSettingsPatch.safeParse({ modes: { ...modes, prompt_injection: "block" } }).success,
+    ).toBe(false);
+    expect(
+      AppSettingsPatch.safeParse({ modes: { ...modes, prompt_injection: "off" } }).success,
+    ).toBe(true);
   });
 
   it("mode records default missing detectors to monitor and reject unknown ones (M6.3)", () => {

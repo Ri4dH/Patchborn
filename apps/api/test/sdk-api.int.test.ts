@@ -38,6 +38,7 @@ const hb = (instanceId = "ins_1", over: Partial<HeartbeatRequest> = {}): Heartbe
     path_traversal: "monitor",
     ssrf: "monitor",
     nosql_injection: "monitor",
+    prompt_injection: "monitor",
   },
   uptimeSec: 5,
   counters: {

@@ -191,5 +191,6 @@ describe("incident.json and the outcome (invariant 9)", () => {
     expect(Object.keys(PLAYBOOKS).sort()).toEqual([...DETECTOR_IDS].sort());
     expect(PLAYBOOKS.sql_injection).toContain("allowlist");
     expect(PLAYBOOKS.nosql_injection).toContain("String(req.body.email)");
+    expect(PLAYBOOKS.prompt_injection).toContain("authorization boundary");
   });
 });

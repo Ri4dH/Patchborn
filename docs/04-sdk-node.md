@@ -114,6 +114,7 @@ original function's calling convention.
 | `fs`, `fs/promises` | `readFile*`, `writeFile*`, `appendFile*`, `createReadStream`, `createWriteStream`, `open*`, `readdir*`, `unlink*`, `rm*`, `stat*`, `access*`, `copyFile*`, `rename*` | `{kind:"path", path, op}` |
 | outbound HTTP | `http.request/get`, `https.request/get`, `globalThis.fetch` | `{kind:"url", url}` then connect-time guard (below) |
 | `mongodb` (M6.3; covers Mongoose) | `Collection.prototype.find/findOne/countDocuments/count/distinct/deleteOne/deleteMany/updateOne/updateMany/replaceOne/findOneAnd*/aggregate` | `{kind:"nosql", filters}` (filter, update, `$match` stages) |
+| `@anthropic-ai/sdk`, `openai` (M6.4, monitor-only) | `Messages.create`, `Beta.Messages.create`, `Chat.Completions.create`, `Responses.create` | `{kind:"llm", provider, texts, hasTools}` |
 | `dns`, `net` | `dns.lookup`, `dns.promises.lookup`, `net.Socket.prototype.connect` | SSRF connect-time guard only |
 
 ### SSRF connect-time guard

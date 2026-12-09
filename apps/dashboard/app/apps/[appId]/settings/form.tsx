@@ -1,6 +1,11 @@
 "use client";
 
-import { DETECTOR_IDS, type DetectorId, RETENTION } from "@patchborn/shared";
+import {
+  DETECTOR_IDS,
+  type DetectorId,
+  MONITOR_ONLY_DETECTORS,
+  RETENTION,
+} from "@patchborn/shared";
 import type { AppSettings, AppSettingsPatch } from "@patchborn/shared/schemas";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -60,7 +65,10 @@ export function SettingsForm({ appId, initial }: { appId: string; initial: AppSe
                   set("modes", { ...s.modes, [d]: e.target.value as "off" | "monitor" | "block" })
                 }
               >
-                {(["off", "monitor", "block"] as const).map((m) => (
+                {(MONITOR_ONLY_DETECTORS.includes(d)
+                  ? (["off", "monitor"] as const)
+                  : (["off", "monitor", "block"] as const)
+                ).map((m) => (
                   <option key={m} value={m}>
                     {MODE_LABEL[m]}
                   </option>

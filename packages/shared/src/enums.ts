@@ -8,8 +8,15 @@ export const DETECTOR_IDS = [
   "path_traversal",
   "ssrf",
   "nosql_injection",
+  "prompt_injection",
 ] as const;
 export type DetectorId = (typeof DETECTOR_IDS)[number];
+
+/**
+ * Detectors that only report and never block (docs/05 §Prompt injection): the SDK runs
+ * them in monitor even when configured to block, and settings refuse `block` for them.
+ */
+export const MONITOR_ONLY_DETECTORS: readonly DetectorId[] = ["prompt_injection"];
 
 export const MODES = ["off", "monitor", "block"] as const;
 export type Mode = (typeof MODES)[number];
@@ -38,6 +45,7 @@ export const DETECTION_REASONS = [
   "SSRF_METADATA",
   "NOSQL_OPERATOR",
   "NOSQL_WHERE",
+  "PROMPT_INJECTION",
 ] as const;
 export type DetectionReason = (typeof DETECTION_REASONS)[number];
 

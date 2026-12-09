@@ -1,11 +1,18 @@
 import { createHash } from "node:crypto";
-import { computeFingerprint, newId, redactInputSnippet, routeKey } from "@patchborn/shared";
+import {
+  computeFingerprint,
+  MONITOR_ONLY_DETECTORS,
+  newId,
+  redactInputSnippet,
+  routeKey,
+} from "@patchborn/shared";
 import type { DetectionEvent, StackFrame } from "@patchborn/shared/schemas";
 import type { Agent } from "./agent.js";
 import type { RequestContext } from "./context/request-context.js";
 import { routeInfo } from "./context/route.js";
 import { type NoSqlOperation, nosqlDetector } from "./detectors/nosql.js";
 import { type PathOperation, pathDetector } from "./detectors/path.js";
+import { type LlmOperation, promptDetector } from "./detectors/prompt.js";
 import { type ShellOperation, shellDetector } from "./detectors/shell.js";
 import { type SqlOperation, sqlDetector } from "./detectors/sql.js";
 import { ssrfDetector, type UrlOperation } from "./detectors/ssrf.js";
@@ -20,7 +27,8 @@ export type Operation =
   | ShellOperation
   | PathOperation
   | UrlOperation
-  | NoSqlOperation;
+  | NoSqlOperation
+  | LlmOperation;
 
 /** Outcome of inspecting one sink call. */
 export type Decision =
@@ -50,6 +58,8 @@ function runDetector(
       return pathDetector.check(op, inputs, budget);
     case "url":
       return ssrfDetector.check(op, inputs, budget);
+    case "llm":
+      return promptDetector.check(op, inputs, budget);
   }
 }
 
@@ -99,7 +109,8 @@ export function decide(
   const configured = agent.modeFor(result.detector, fingerprint);
   if (configured === "off") return ALLOW;
   // verified self-attack probes are observed, never blocked: the sink must be reached (docs/08)
-  const mode = ctx.probeRunId ? "monitor" : configured;
+  const mode =
+    ctx.probeRunId || MONITOR_ONLY_DETECTORS.includes(result.detector) ? "monitor" : configured;
   const blocked = mode === "block";
 
   const event: DetectionEvent = {

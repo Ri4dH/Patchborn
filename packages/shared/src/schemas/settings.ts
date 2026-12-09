@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { DETECTOR_IDS } from "../enums.js";
+import { DETECTOR_IDS, MONITOR_ONLY_DETECTORS } from "../enums.js";
 import { ModeRecord } from "./common.js";
 
 /** Hostnames the app may call even when user-influenced; `*.example.com` allowed. */
@@ -30,7 +30,10 @@ export const AutoFixConsent = z.object({ userId: z.string(), at: z.iso.datetime(
 
 /** Settings fields without defaults (used for PATCH). */
 const fields = {
-  modes: ModeRecord,
+  modes: ModeRecord.refine(
+    (m) => MONITOR_ONLY_DETECTORS.every((d) => m[d] !== "block"),
+    "prompt_injection is monitor-only: use off or monitor",
+  ),
   /** Create a blocking virtual patch for every new incident, even in monitor mode. */
   autoShield: z.boolean(),
   autoFix: z.boolean(),

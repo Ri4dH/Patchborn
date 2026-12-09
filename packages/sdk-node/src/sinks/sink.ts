@@ -35,6 +35,8 @@ function operationText(op: Operation): string {
       return op.url;
     case "nosql":
       return canonicalJson(op.filters, 8192) ?? "";
+    case "llm":
+      return op.texts.join("\u0000");
   }
 }
 

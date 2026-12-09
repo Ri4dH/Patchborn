@@ -35,6 +35,7 @@ export const modes = {
   path_traversal: "block",
   ssrf: "off",
   nosql_injection: "monitor",
+  prompt_injection: "monitor",
 };
 
 export const heartbeat = {

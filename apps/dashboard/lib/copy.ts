@@ -23,6 +23,10 @@ export const DETECTOR_COPY: Record<DetectorId, { plain: string; name: string }> 
       "Someone tried to change a database query to read or change records they should not reach",
     name: "NoSQL injection (MongoDB)",
   },
+  prompt_injection: {
+    plain: "Someone tried to take over your AI feature with instructions hidden in their message",
+    name: "Prompt injection (watch only)",
+  },
 };
 
 export const STATUS_COPY: Record<

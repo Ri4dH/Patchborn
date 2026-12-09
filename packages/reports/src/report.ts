@@ -8,6 +8,7 @@ export const DETECTOR_LABEL: Record<DetectorId, string> = {
   path_traversal: "Path traversal",
   ssrf: "Server-side request forgery",
   nosql_injection: "NoSQL injection (MongoDB)",
+  prompt_injection: "Prompt injection (monitor only)",
 };
 
 const pct = (part: number, total: number) =>

@@ -14,6 +14,10 @@ const NAMES: Record<DetectorId, { plain: string; name: string }> = {
     plain: "change a database query to read or change records they should not reach",
     name: "NoSQL injection",
   },
+  prompt_injection: {
+    plain: "take over your AI feature with instructions hidden in their message",
+    name: "Prompt injection",
+  },
 };
 
 export type NotifyKind = "incident_opened" | "fix_proposed" | "needs_human" | "incident_resolved";

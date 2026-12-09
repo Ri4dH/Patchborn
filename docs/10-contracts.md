@@ -8,7 +8,7 @@ backward compatible for at least 2 SDK minor versions (cloud accepts old shapes)
 ## Shared enums
 
 ```ts
-type DetectorId = "sql_injection" | "shell_injection" | "path_traversal" | "ssrf" | "nosql_injection"; // nosql: M6.3
+type DetectorId = "sql_injection" | "shell_injection" | "path_traversal" | "ssrf" | "nosql_injection" | "prompt_injection"; // nosql: M6.3, prompt (monitor-only): M6.4
 type Mode = "off" | "monitor" | "block";
 type Severity = "critical" | "high" | "medium" | "low";
 type Confidence = "high" | "medium";
@@ -55,7 +55,7 @@ interface DetectionEvent {
   decision: Decision;
   reason: "SQL_TOKEN_SPAN" | "SHELL_METACHAR" | "SHELL_SUBSTITUTION" | "ARG_INJECTION"
         | "PATH_ESCAPE" | "PATH_ABSOLUTE" | "PATH_NUL" | "SSRF_PRIVATE_IP" | "SSRF_METADATA"
-        | "NOSQL_OPERATOR" | "NOSQL_WHERE";
+        | "NOSQL_OPERATOR" | "NOSQL_WHERE" | "PROMPT_INJECTION";
   severity: Severity;
   confidence: Confidence;
   fingerprint: string;           // computeFingerprint() — identical in SDK and cloud

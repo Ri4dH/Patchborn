@@ -94,6 +94,7 @@ export const DOCS: DocPage[] = [
               "**Path traversal** (`fs`): does user input make a path leave the directory it was joined to, for example with `../`?",
               "**Server-side request forgery** (`http`, `https`, `fetch`): does a user-controlled URL point at a private, loopback or cloud-metadata address, including after DNS resolution and redirects?",
               '**NoSQL injection** (`mongodb`, also through Mongoose): does a request value arrive as an *object* with `$` operators (for example `{"$ne": null}` instead of a password) and reach a query filter, or does request text become a `$where` expression?',
+              "**Prompt injection** (`@anthropic-ai/sdk`, `openai`; watch only): does request text with known injection phrasing (ignore previous instructions, fake system tags, tool coaxing) reach a model call that can use tools? Reported, never blocked.",
             ],
           },
           "Each check tokenizes the operation with a real lexer (PostgreSQL, MySQL, POSIX shell) and only flags input that changes its meaning. Text that merely looks suspicious, like an apostrophe in a name, is fine.",

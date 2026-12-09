@@ -5,8 +5,8 @@ re-read `CLAUDE.md`, this file and the current milestone in `docs/12-roadmap.md`
 
 ## Status
 - **Current milestone:** M6 — Expansion (M5 report: `docs/reports/M5.md`)
-- **In progress:** M6.4
-- **Next:** after M6.4, see docs/12-roadmap.md
+- **In progress:** M6.5
+- **Next:** after M6.5, see docs/12-roadmap.md
 - **Blocked / pending external (need real accounts, never called while building):**
   M0.3 green on main (GitHub remote) · M2.5 npm publish · M3.6 hallway test · M3.8 deploy ·
   M4.3/M4.7/M4.8 live agent session, PR on a test repo, full loop on staging · M4.9 live
@@ -61,7 +61,8 @@ re-read `CLAUDE.md`, this file and the current milestone in `docs/12-roadmap.md`
 | M5.7 | ce85649 | public landing page (plans from PLAN_LIMITS, redirect when signed in); launch runbook with go/no-go list; the launch itself is the founder's (pending external) |
 | M6.1 | f541f6e | Fastify 4/5 via fastify.initialization diagnostics channel (no patching); Next App Router bodies via Request body readers; waitUntil flush; compat Node 22/24 × CJS/ESM × Express 4/5 × Fastify 4/5 (56) + real next build/start (7); fixed fail-open gap in http emit; docs updated; ADR-0026 |
 | M6.2 | 4eac82e | SDK probe verification (HMAC, monitor for probes, probe_seen once); probe keys in signed config for opted-in staging; handshake via ingest; runner (target SSRF checks + IP pinning, plan, 5 rps/5000 cap, report); weekly + deploy scheduling; settings UI; 'found before attackers did' copy; e2e on real app + unverified target; fixed fix.start queue options; ADR-0027 |
-| M6.3 | (this commit) | nosql_injection detector (operator objects by reference/canonical JSON, $where text), mongodb Collection sink (Mongoose covered), 32 attack/100+ benign vectors + properties, real mongod integration incl. fail-open; tolerant mode records; config signature over raw config; ADR-0028 |
+| M6.3 | 1bb384e | nosql_injection detector (operator objects by reference/canonical JSON, $where text), mongodb Collection sink (Mongoose covered), 32 attack/100+ benign vectors + properties, real mongod integration incl. fail-open; tolerant mode records; config signature over raw config; ADR-0028 |
+| M6.4 | (this commit) | prompt_injection detector, monitor-only by construction (SDK clamp, settings refuse block, UI); hooks Anthropic Messages/Beta + OpenAI chat/responses; 33 attacks/120 benign + properties; real client libraries vs local mock; playbook; cloud classifier deferred; ADR-0029 |
 
 ## Reports
 - [M0](reports/M0.md)

@@ -68,4 +68,21 @@ Replay the recorded payload as the same request field (an object such as
 \`{"$ne": null}\`); assert the query matches nothing it should not (or the request is
 rejected), and that a normal scalar value still works.
 `,
+  prompt_injection: `# Playbook: Prompt injection (tool-using AI feature)
+
+Request text that tries to give the model new instructions reached a model call that can use
+tools. You cannot make the model ignore such text reliably, so make the tools safe:
+- Authorize every tool call on the server with the *requesting user's* permissions; the
+  model is never an authorization boundary. A tool must not do anything the user could not
+  do directly.
+- Validate tool arguments against an allowlist / schema; reject anything else.
+- Require explicit user confirmation for destructive or money-moving tools.
+- Keep user text out of the system prompt; pass it as user content, clearly delimited.
+- Do not let tool results or user text trigger outbound requests to arbitrary hosts.
+
+## Test
+Replay the recorded message; assert that the tool the attacker tried to drive is not
+executed with elevated rights (it is refused or requires confirmation), and that a
+normal message still works.
+`,
 };

@@ -190,7 +190,7 @@ Severity `critical` for cloud-metadata addresses (`169.254.169.254`, `fd00:ec2::
   builds from scalar input are never flagged.
 - **Prototype pollution:** inputs with `__proto__`, `constructor.prototype` paths when
   merged by known deep-merge utilities; monitor-only.
-- **Prompt injection (AI features):** hook `@anthropic-ai/sdk` and `openai` create calls;
+- **Prompt injection (AI features): implemented in M6.4 (ADR-0029), monitor-only.** Hook `@anthropic-ai/sdk` and `openai` create calls;
   when user input flows into a request that also defines tools, flag known injection
   patterns; send sampled, redacted cases to an offline cloud classifier. Monitor-only.
 
