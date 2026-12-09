@@ -14,6 +14,10 @@ export const WorkerEnvSchema = z.object({
   GITHUB_APP_PRIVATE_KEY: z.string().optional(),
   /** Self-attack probe key secret (docs/08); must equal the API's. Unset → self-attack off. */
   PROBE_KEY_SECRET: z.string().min(32).optional(),
+  /** Slack app bot-token key (same as the API's SLACK_TOKEN_KEY); with SLACK_CLIENT_ID/SECRET. */
+  SLACK_TOKEN_KEY: z.string().optional(),
+  SLACK_CLIENT_ID: z.string().optional(),
+  SLACK_CLIENT_SECRET: z.string().optional(),
   /** Development only: allow self-attack targets on loopback/private addresses. */
   SELF_ATTACK_ALLOW_INTERNAL_TARGETS: z.enum(["true", "false"]).default("false"),
   /** Wall-clock cap per agent session, minutes. */

@@ -1,6 +1,7 @@
 import type { Db } from "@patchborn/db";
 import type { GitHubApp } from "@patchborn/github";
 import type { JobQueue } from "@patchborn/jobs";
+import type { SlackApi } from "@patchborn/slack";
 import type { FixDeps } from "./fix/context.js";
 import type { EmailSender } from "./notify/email.js";
 import type { SlackSender } from "./notify/slack.js";
@@ -14,6 +15,8 @@ export interface WorkerDeps {
   email: EmailSender;
   /** Self-attack runner settings (docs/08); absent → self-attack jobs are skipped. */
   selfAttack?: SelfAttackOptions;
+  /** Slack app (M6.6): posts messages with buttons; preferred over the webhook. */
+  slackApp?: { api: SlackApi; tokenKey: string };
   /** Slack webhook sender (Team plan); absent → Slack is skipped. */
   slack?: SlackSender;
   /** Public dashboard origin, for links in notifications. */

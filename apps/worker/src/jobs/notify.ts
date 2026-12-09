@@ -3,6 +3,7 @@ import {
   getAppSettings,
   getIncident,
   getOrgBilling,
+  getSlackInstallation,
   lastNotification,
   recordNotification,
   system,
@@ -11,6 +12,7 @@ import {
 } from "@patchborn/db";
 import type { JobPayload, QUEUES } from "@patchborn/jobs";
 import { PLAN_LIMITS } from "@patchborn/shared";
+import { decryptSecret, incidentBlocks } from "@patchborn/slack";
 import type { WorkerDeps } from "../deps.js";
 import { slackTextFromEmail } from "../notify/slack.js";
 import { renderIncidentEmail } from "../notify/templates.js";
@@ -37,6 +39,7 @@ export async function handleNotify(
       plan: (await getOrgBilling(tx, job.orgId, now)).plan,
       lastEmail: await lastNotification(tx, incident.id, "email"),
       lastSlack: await lastNotification(tx, incident.id, "slack"),
+      installation: await getSlackInstallation(tx, job.orgId),
     };
   });
   const fresh = (last: { sentAt: Date } | null) =>
@@ -56,14 +59,34 @@ export async function handleNotify(
 
   let slack = false;
   const hook = ctx.settings.notifications.slackWebhookUrl;
-  if (hook && PLAN_LIMITS[ctx.plan].slack && fresh(ctx.lastSlack) && deps.slack) {
+  if (PLAN_LIMITS[ctx.plan].slack && fresh(ctx.lastSlack)) {
     const msg = renderIncidentEmail(job.kind, ctx.incident, ctx.app.name, deps.dashboardOrigin, "");
     try {
-      await deps.slack.send(hook, slackTextFromEmail(msg, link));
-      await record("slack", "webhook");
-      slack = true;
+      if (ctx.installation && deps.slackApp) {
+        // the Slack app: same words plus buttons (ignore / retry fix from Slack, M6.6)
+        const body = msg.text.split("\n\nDetails:")[0] ?? msg.text;
+        const canRetryFix = ctx.incident.status === "open" || ctx.incident.status === "needs_human";
+        await deps.slackApp.api.postMessage(
+          decryptSecret(ctx.installation.botTokenEnc, deps.slackApp.tokenKey),
+          ctx.installation.channelId,
+          msg.subject,
+          incidentBlocks({
+            subject: msg.subject,
+            body,
+            link,
+            incidentId: ctx.incident.id,
+            canRetryFix,
+          }),
+        );
+        await record("slack", ctx.installation.channelId);
+        slack = true;
+      } else if (hook && deps.slack) {
+        await deps.slack.send(hook, slackTextFromEmail(msg, link));
+        await record("slack", "webhook");
+        slack = true;
+      }
     } catch (err) {
-      // a broken webhook must not stop email
+      // a broken Slack setup must not stop email
       deps.log.warn("slack notification failed", {
         incidentId: job.incidentId,
         error: err instanceof Error ? err.message : String(err),

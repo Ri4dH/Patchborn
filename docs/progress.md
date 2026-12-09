@@ -5,8 +5,8 @@ re-read `CLAUDE.md`, this file and the current milestone in `docs/12-roadmap.md`
 
 ## Status
 - **Current milestone:** M6 — Expansion (M5 report: `docs/reports/M5.md`)
-- **In progress:** M6.6
-- **Next:** after M6.6, see docs/12-roadmap.md
+- **In progress:** M7
+- **Next:** after M7, see docs/12-roadmap.md
 - **Blocked / pending external (need real accounts, never called while building):**
   M0.3 green on main (GitHub remote) · M2.5 npm publish · M3.6 hallway test · M3.8 deploy ·
   M4.3/M4.7/M4.8 live agent session, PR on a test repo, full loop on staging · M4.9 live
@@ -63,7 +63,8 @@ re-read `CLAUDE.md`, this file and the current milestone in `docs/12-roadmap.md`
 | M6.2 | 4eac82e | SDK probe verification (HMAC, monitor for probes, probe_seen once); probe keys in signed config for opted-in staging; handshake via ingest; runner (target SSRF checks + IP pinning, plan, 5 rps/5000 cap, report); weekly + deploy scheduling; settings UI; 'found before attackers did' copy; e2e on real app + unverified target; fixed fix.start queue options; ADR-0027 |
 | M6.3 | 1bb384e | nosql_injection detector (operator objects by reference/canonical JSON, $where text), mongodb Collection sink (Mongoose covered), 32 attack/100+ benign vectors + properties, real mongod integration incl. fail-open; tolerant mode records; config signature over raw config; ADR-0028 |
 | M6.4 | e5d952f | prompt_injection detector, monitor-only by construction (SDK clamp, settings refuse block, UI); hooks Anthropic Messages/Beta + OpenAI chat/responses; 33 attacks/120 benign + properties; real client libraries vs local mock; playbook; cloud classifier deferred; ADR-0029 |
-| M6.5 | (this commit) | argv op for execFile/spawn without shell; ARG_INJECTION (shell_injection) when request values become options or the program; MONITOR_ONLY_REASONS clamp; 33 attacks/108 benign + running-SDK test; ADR-0030 |
+| M6.5 | 244185d | argv op for execFile/spawn without shell; ARG_INJECTION (shell_injection) when request values become options or the program; MONITOR_ONLY_REASONS clamp; 33 attacks/108 benign + running-SDK test; ADR-0030 |
+| M6.6 | (this commit) | Slack app: OAuth install (Team, token AES-GCM at rest), account linking with signed tokens, signed interactivity (ignore / retry fix through shared incident actions, consent enforced), Block Kit messages from the worker; dashboard card + link page; ADR-0031 |
 
 ## Reports
 - [M0](reports/M0.md)

@@ -23,6 +23,7 @@
     "@patchborn/github": "workspace:*",
     "@patchborn/jobs": "workspace:*",
     "@patchborn/shared": "workspace:*",
+    "@patchborn/slack": "workspace:*",
     "@sentry/node": "11.24.0",
     "pg-boss": "12.41.0",
     "zod": "4.6.7"

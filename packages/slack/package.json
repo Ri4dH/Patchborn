@@ -1,0 +1,22 @@
+{
+  "name": "@patchborn/slack",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Slack app: OAuth, signed interactivity, Block Kit messages, token encryption (M6.6)",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@patchborn/shared": "workspace:*",
+    "zod": "4.6.7"
+  }
+}

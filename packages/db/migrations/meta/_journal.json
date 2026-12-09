@@ -64,6 +64,13 @@
       "when": 1796792984845,
       "tag": "0008_self_attack",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796796731576,
+      "tag": "0009_slack_app",
+      "breakpoints": true
     }
   ]
 }

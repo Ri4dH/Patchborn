@@ -1,7 +1,8 @@
 import type { Plan, PlanLimits } from "@patchborn/shared";
 import { Badge, Card } from "@/components/ui";
-import { apiGet } from "@/lib/server-api";
+import { apiGet, apiTry } from "@/lib/server-api";
 import { BillingActions } from "./actions";
+import { SlackCard } from "./slack";
 
 interface BillingDto {
   plan: Plan;
@@ -23,6 +24,11 @@ const PLAN_NAME: Record<Plan, string> = { free: "Free", pro: "Pro", team: "Team"
 /** Plan, usage this period and upgrades (docs/02 §Plans and limits, M5.2). */
 export default async function BillingPage() {
   const b = await apiGet<BillingDto>("/api/billing");
+  // the Slack app is optional on the server: show the card only when it is configured
+  const slack = await apiTry<{ connected: boolean; team: string | null; channel: string | null }>(
+    "/api/slack",
+    { allow404: true },
+  );
   const fix = b.limits.fixPrs;
   return (
     <div className="space-y-6">
@@ -69,6 +75,7 @@ export default async function BillingPage() {
         </dl>
       </Card>
       <BillingActions plan={b.plan} upgradesEnabled={b.upgradesEnabled} portal={b.portal} />
+      {slack?.ok ? <SlackCard {...slack.data} /> : null}
       <p className="text-sm text-slate-600">
         Blocking and virtual patches work on every plan, and they keep working if a payment fails.
       </p>

@@ -258,3 +258,11 @@ export async function selfAttackEnvironments(
     environmentId: r.id,
   }));
 }
+
+/** Org of a Slack workspace (interactivity arrives before any org scope is known). */
+export async function orgIdBySlackTeam(tx: Tx, teamId: string): Promise<string | null> {
+  const res = await tx.execute(
+    sql`SELECT org_id FROM slack_installations WHERE team_id = ${teamId} LIMIT 1`,
+  );
+  return (res.rows[0] as { org_id?: string } | undefined)?.org_id ?? null;
+}

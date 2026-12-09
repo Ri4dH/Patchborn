@@ -167,3 +167,32 @@ export const selfAttackRuns = pgTable(
   },
   (t) => [index().on(t.environmentId, t.startedAt), index().on(t.orgId)],
 );
+
+/** The org's Slack app installation (M6.6). The bot token is stored encrypted. RLS. */
+export const slackInstallations = pgTable(
+  "slack_installations",
+  {
+    orgId: text().primaryKey(),
+    teamId: text().notNull(),
+    teamName: text().notNull(),
+    botTokenEnc: text().notNull(),
+    channelId: text().notNull(),
+    channelName: text().notNull(),
+    installedBy: text().notNull(),
+    createdAt: ts().notNull().defaultNow(),
+  },
+  (t) => [index().on(t.teamId)],
+);
+
+/** Slack user → Patchborn user, so a button click acts with that user's rights. RLS. */
+export const slackUserLinks = pgTable(
+  "slack_user_links",
+  {
+    teamId: text().notNull(),
+    slackUserId: text().notNull(),
+    orgId: text().notNull(),
+    userId: text().notNull(),
+    createdAt: ts().notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.teamId, t.slackUserId] }), index().on(t.orgId)],
+);

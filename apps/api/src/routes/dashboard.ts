@@ -27,17 +27,14 @@ import {
   withOrg,
   withUser,
 } from "@patchborn/db";
-import { QUEUES } from "@patchborn/jobs";
 import { INCIDENT_STATUSES, newId } from "@patchborn/shared";
 import { AppSettingsPatch } from "@patchborn/shared/schemas";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import type { ApiDeps } from "../app.js";
 import { ApiError } from "../errors.js";
+import { AUTO_FIX_CONSENT_REQUIRED, ignoreIncident, requestFix } from "../incident-actions.js";
 import { assertCanCreateApp, assertSettingsAllowed } from "../plan-limits.js";
-
-const AUTO_FIX_CONSENT_REQUIRED =
-  "Auto-fix sends the code of affected files to the fix agent (Anthropic) for each incident. An admin must accept this in the app's settings first.";
 
 import { type DashboardPrincipal, dashboardPrincipal, requireAdmin } from "../plugins/session.js";
 
@@ -220,50 +217,14 @@ export function registerDashboardRoutes(app: FastifyInstance, deps: ApiDeps): vo
     const p = await auth(req);
     const { id } = IncidentParams.parse(req.params);
     const { reason } = IgnoreBody.parse(req.body);
-    await scoped(p, async (tx) => {
-      const inc = await getIncident(tx, id);
-      await appendEvents(tx, {
-        orgId: p.orgId,
-        streamType: "incident",
-        streamId: id,
-        expectedVersion: inc.version,
-        actor: `user:${p.userId}`,
-        events: [{ type: "IncidentIgnored", payload: { reason, by: p.userId } }],
-      });
-      const vp = await findVirtualPatch(tx, inc.environmentId, inc.fingerprint);
-      if (vp?.status === "active") {
-        await appendEvents(tx, {
-          orgId: p.orgId,
-          streamType: "virtual_patch",
-          streamId: vp.id,
-          expectedVersion: vp.version,
-          actor: `user:${p.userId}`,
-          events: [{ type: "VirtualPatchLifted", payload: { reason: "manual" } }],
-        });
-      }
-    });
+    await ignoreIncident(deps.db, p, id, reason);
     return { ok: true };
   });
 
   app.post("/api/incidents/:id/fix", async (req, reply) => {
     const p = await auth(req);
     const { id } = IncidentParams.parse(req.params);
-    const { inc, settings } = await scoped(p, async (tx) => {
-      const inc = await getIncident(tx, id); // visible to this org?
-      return { inc, settings: await getAppSettings(tx, inc.appId) };
-    });
-    if (!settings.autoFixConsent) throw new ApiError("state_conflict", AUTO_FIX_CONSENT_REQUIRED);
-    if (inc.status !== "open" && inc.status !== "needs_human") {
-      throw new ApiError(
-        "state_conflict",
-        `A fix cannot start while the incident is ${inc.status}.`,
-      );
-    }
-    await deps.jobs.send(
-      QUEUES.fixStart,
-      { orgId: p.orgId, incidentId: id, manual: true },
-      { singletonKey: id },
-    );
+    await requestFix(deps.db, deps.jobs, p, id);
     return reply.status(202).send({ queued: true });
   });
 

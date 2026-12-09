@@ -14,6 +14,7 @@ import { type GitHubOptions, registerGitHubRoutes } from "./routes/github.js";
 import { registerReportRoutes } from "./routes/reports.js";
 import { registerSdkRoutes } from "./routes/sdk.js";
 import { registerSelfAttackRoutes } from "./routes/self-attack.js";
+import { registerSlackRoutes, type SlackOptions } from "./routes/slack.js";
 import type { ConfigSigner } from "./signing.js";
 
 /** Runtime settings the API needs (validated from env in server.ts). */
@@ -34,6 +35,7 @@ export interface ApiDeps {
   dashboard: DashboardOptions | null;
   github: GitHubOptions | null;
   billing: BillingOptions | null;
+  slack: SlackOptions | null;
 }
 
 /** Dashboard API wiring: who is signed in, and the only origin allowed to mutate. */
@@ -56,6 +58,7 @@ export interface BuildOptions {
   dashboard?: DashboardOptions;
   github?: GitHubOptions;
   billing?: BillingOptions;
+  slack?: SlackOptions;
 }
 
 /** Builds the Fastify app (no listen). */
@@ -71,6 +74,7 @@ export function buildApi(opts: BuildOptions): { app: FastifyInstance; deps: ApiD
     dashboard: opts.dashboard ?? null,
     github: opts.github ?? null,
     billing: opts.billing ?? null,
+    slack: opts.slack ?? null,
   };
   const app = Fastify({
     logger: opts.logger ? { redact: ["req.headers.authorization", "req.headers.cookie"] } : false,
@@ -96,6 +100,7 @@ export function buildApi(opts: BuildOptions): { app: FastifyInstance; deps: ApiD
   registerBillingRoutes(app, deps);
   registerReportRoutes(app, deps);
   registerSelfAttackRoutes(app, deps);
+  registerSlackRoutes(app, deps);
   const auth = opts.dashboard?.auth;
   if (auth) {
     const handler = toNodeHandler(auth);

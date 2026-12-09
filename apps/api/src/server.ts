@@ -3,6 +3,7 @@ import { StripeBillingProvider } from "@patchborn/billing";
 import { createDb, system } from "@patchborn/db";
 import { OctokitGitHubApp } from "@patchborn/github";
 import { PgBossJobQueue } from "@patchborn/jobs";
+import { HttpSlackApi } from "@patchborn/slack";
 import { buildApi } from "./app.js";
 import { BetterAuthSessions, createAuth } from "./auth.js";
 import { loadApiEnv } from "./env.js";
@@ -55,6 +56,22 @@ const billing =
         webhookSecret: env.STRIPE_WEBHOOK_SECRET,
       }
     : undefined;
+const slack =
+  env.SLACK_CLIENT_ID &&
+  env.SLACK_CLIENT_SECRET &&
+  env.SLACK_SIGNING_SECRET &&
+  env.SLACK_TOKEN_KEY &&
+  env.SLACK_STATE_SECRET &&
+  env.API_PUBLIC_URL
+    ? {
+        api: new HttpSlackApi(env.SLACK_CLIENT_ID, env.SLACK_CLIENT_SECRET),
+        clientId: env.SLACK_CLIENT_ID,
+        signingSecret: env.SLACK_SIGNING_SECRET,
+        tokenKey: env.SLACK_TOKEN_KEY,
+        stateSecret: env.SLACK_STATE_SECRET,
+        redirectUri: `${env.API_PUBLIC_URL}/slack/oauth/callback`,
+      }
+    : undefined;
 const { app } = buildApi({
   db,
   jobs,
@@ -72,6 +89,7 @@ const { app } = buildApi({
   },
   ...(github ? { github } : {}),
   ...(billing ? { billing } : {}),
+  ...(slack ? { slack } : {}),
 });
 
 const report = initSentry(env.SENTRY_DSN, "api", env.NODE_ENV);

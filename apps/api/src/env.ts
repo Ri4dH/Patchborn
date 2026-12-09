@@ -46,6 +46,14 @@ export const ApiEnvSchema = z.object({
   STRIPE_PRICE_TEAM: z.string().optional(),
   /** Derives self-attack probe keys (docs/08); same value in API and worker. Unset → off. */
   PROBE_KEY_SECRET: z.string().min(32).optional(),
+  /** Slack app (M6.6); all or none. Token key: 32 bytes base64 (openssl rand -base64 32). */
+  SLACK_CLIENT_ID: z.string().optional(),
+  SLACK_CLIENT_SECRET: z.string().optional(),
+  SLACK_SIGNING_SECRET: z.string().optional(),
+  SLACK_TOKEN_KEY: z.string().optional(),
+  SLACK_STATE_SECRET: z.string().min(32).optional(),
+  /** Public base URL of this API (Slack OAuth redirect, webhooks), e.g. https://api.<domain>. */
+  API_PUBLIC_URL: z.string().url().optional(),
   /** Sentry DSN; errors only, with request data scrubbed. Empty → Sentry off. */
   SENTRY_DSN: z.string().optional(),
 });

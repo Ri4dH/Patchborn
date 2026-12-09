@@ -4,6 +4,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { createDb, system, withSystem } from "@patchborn/db";
 import { OctokitGitHubApp } from "@patchborn/github";
 import { PgBossJobQueue, QUEUES, type QueueName } from "@patchborn/jobs";
+import { HttpSlackApi } from "@patchborn/slack";
 import { consoleLog, type WorkerDeps } from "./deps.js";
 import { loadWorkerEnv } from "./env.js";
 import { loadFixAgentConfig } from "./fix/config.js";
@@ -27,6 +28,14 @@ const deps: WorkerDeps = {
     : new LogEmailSender(),
   dashboardOrigin: env.DASHBOARD_ORIGIN,
   slack: new HttpSlackSender(),
+  ...(env.SLACK_TOKEN_KEY && env.SLACK_CLIENT_ID && env.SLACK_CLIENT_SECRET
+    ? {
+        slackApp: {
+          api: new HttpSlackApi(env.SLACK_CLIENT_ID, env.SLACK_CLIENT_SECRET),
+          tokenKey: env.SLACK_TOKEN_KEY,
+        },
+      }
+    : {}),
 };
 if (env.PROBE_KEY_SECRET) {
   if (env.SELF_ATTACK_ALLOW_INTERNAL_TARGETS === "true" && process.env.NODE_ENV === "production") {
