@@ -174,6 +174,15 @@ expect(detections).toHaveLength(0);        // after the fix: input no longer cha
 `recordDetections` enables the SDK in-process in `monitor` mode with no network, runs the
 callback inside a synthetic request context if none exists, and returns all detections.
 
+## Monthly report (`GET /api/apps/:appId/reports/:yyyy-mm`)
+`MonthlyReport` in `packages/shared/src/schemas/report.ts`: `{ appId, appName, month,
+generatedAt, preliminary, attacks: { total, blocked, byDetector: { <detector>: { total,
+blocked } } }, incidents: { opened, resolved, openAtEnd }, fixes: { prsOpened, prsMerged,
+meanTimeToFixHours | null }, openRisks: [{ incidentId, detector, severity, route, status,
+ageDays, blockedByVirtualPatch }], coverage: [{ environment, instancesReporting, modes | null }] }`.
+`?format=pdf` returns the same data as `application/pdf`. Finished months are served from a
+snapshot taken by `reports.monthly` (ADR-0022).
+
 ## Error codes (API)
 `401 invalid_token`, `403 forbidden`, `404 not_found`, `409 version_conflict`,
 `409 state_conflict` (the action is not allowed in the resource's current state, e.g. a fix

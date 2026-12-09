@@ -37,6 +37,12 @@ export default async function OverviewPage({ params }: { params: Promise<{ appId
           <Link href={`/apps/${appId}/setup`} className="text-brand">
             Setup
           </Link>
+          <Link
+            href={`/apps/${appId}/reports/${new Date().toISOString().slice(0, 7)}`}
+            className="text-brand"
+          >
+            Monthly report
+          </Link>
         </nav>
       </div>
       <div className="grid gap-4 md:grid-cols-3">

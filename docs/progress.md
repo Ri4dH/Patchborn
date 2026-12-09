@@ -5,8 +5,8 @@ re-read `CLAUDE.md`, this file and the current milestone in `docs/12-roadmap.md`
 
 ## Status
 - **Current milestone:** M5 — Launch readiness (M4 report: `docs/reports/M4.md`)
-- **In progress:** M5.3
-- **Next:** after M5.3, see docs/12-roadmap.md
+- **In progress:** M5.4
+- **Next:** after M5.4, see docs/12-roadmap.md
 - **Blocked / pending external (need real accounts, never called while building):**
   M0.3 green on main (GitHub remote) · M2.5 npm publish · M3.6 hallway test · M3.8 deploy ·
   M4.3/M4.7/M4.8 live agent session, PR on a test repo, full loop on staging · M4.9 live
@@ -53,7 +53,8 @@ re-read `CLAUDE.md`, this file and the current milestone in `docs/12-roadmap.md`
 | M4.9 | 904b532 | eval harness on the production attempt code (runFixAttempt), 20-case dataset with hidden graders + reference fixes, metrics + gate, live CLI + repo push script; found and fixed a comment-swap validation bypass; live true-fix rate pending credentials; ADR-0018 |
 | M4.10 | 47edaa5 | every failure path tested with the fake runner (rejection→retry with reason→needs_human, refusal, budget, crash, verifier error, cannot_fix, bad report, quota, timeout, manual retries, paused); fix_outputs (30 d) + suggestion API + needs_human dashboard card; ADR-0019 |
 | M5.1 | 896eed1 | onboarding PR: planner (start-script flag / entry import / manual), job + API (admin, one per app, 409 state_conflict) + dashboard button; e2e: planned start script → heartbeat in ~1.5 s; no lockfile changes (ADR-0020); eval payloads made inert (ADR-0018 amendment) |
-| M5.2 | (this commit) | plans in shared; packages/billing (provider interface, Stripe SDK impl, fake, own webhook verification, setup CLI); /api/billing + checkout + portal + /webhooks/stripe; 402 plan_limit for apps/retention/Slack; DbFixQuota; retention capped by plan; dashboard billing page; ADR-0021 |
+| M5.2 | 259cedd | plans in shared; packages/billing (provider interface, Stripe SDK impl, fake, own webhook verification, setup CLI); /api/billing + checkout + portal + /webhooks/stripe; 402 plan_limit for apps/retention/Slack; DbFixQuota; retention capped by plan; dashboard billing page; ADR-0021 |
+| M5.3 | (this commit) | MonthlyReport contract; buildMonthlyReport replays events as of month end; monthly_reports snapshots (RLS) via reports.monthly; API JSON + PDF (own PDF writer, packages/reports); dashboard report page; numbers checked against raw SQL; RLS catalog guard test; ADR-0022 |
 
 ## Reports
 - [M0](reports/M0.md)

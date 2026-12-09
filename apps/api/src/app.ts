@@ -10,6 +10,7 @@ import { registerAdminRoutes } from "./routes/admin.js";
 import { type BillingOptions, registerBillingRoutes } from "./routes/billing.js";
 import { registerDashboardRoutes } from "./routes/dashboard.js";
 import { type GitHubOptions, registerGitHubRoutes } from "./routes/github.js";
+import { registerReportRoutes } from "./routes/reports.js";
 import { registerSdkRoutes } from "./routes/sdk.js";
 import type { ConfigSigner } from "./signing.js";
 
@@ -81,6 +82,7 @@ export function buildApi(opts: BuildOptions): { app: FastifyInstance; deps: ApiD
   registerAdminRoutes(app, deps);
   registerGitHubRoutes(app, deps);
   registerBillingRoutes(app, deps);
+  registerReportRoutes(app, deps);
   const auth = opts.dashboard?.auth;
   if (auth) {
     const handler = toNodeHandler(auth);

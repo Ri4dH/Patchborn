@@ -10,6 +10,7 @@ import { handleFixStart } from "./fix/pipeline.js";
 import { handleGroup } from "./jobs/group.js";
 import { handleQuietCheck, handleRetention, handleVerifyDeploy } from "./jobs/lifecycle.js";
 import { handleNotify } from "./jobs/notify.js";
+import { handleMonthlyReports } from "./jobs/reports.js";
 import { handleOnboardingPr } from "./onboarding/handler.js";
 
 type Handler<Q extends QueueName> = (deps: WorkerDeps, payload: JobPayload<Q>) => Promise<unknown>;
@@ -20,6 +21,7 @@ export const HANDLERS: { [Q in QueueName]?: Handler<Q> } = {
   [QUEUES.notify]: handleNotify,
   [QUEUES.verifyDeploy]: handleVerifyDeploy,
   [QUEUES.onboardingPr]: handleOnboardingPr,
+  [QUEUES.reportsMonthly]: handleMonthlyReports,
   [QUEUES.quietCheck]: (deps) => handleQuietCheck(deps),
   [QUEUES.retention]: (deps) => handleRetention(deps),
   [QUEUES.fixStart]: async (deps, payload) => {

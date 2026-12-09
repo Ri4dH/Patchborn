@@ -117,3 +117,19 @@ export const fixOutputs = pgTable(
   },
   (t) => [index().on(t.incidentId), index().on(t.createdAt)],
 );
+
+/**
+ * Frozen monthly reports (docs/02 F5). Detections expire after 7–90 days, so a finished
+ * month is snapshotted by the `reports.monthly` job and served from here. Tenant table, RLS.
+ */
+export const monthlyReports = pgTable(
+  "monthly_reports",
+  {
+    orgId: text().notNull(),
+    appId: text().notNull(),
+    month: text().notNull(),
+    data: jsonb().notNull(),
+    generatedAt: ts().notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.appId, t.month] }), index().on(t.orgId)],
+);

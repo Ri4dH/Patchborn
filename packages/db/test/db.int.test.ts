@@ -191,6 +191,23 @@ describe("migrations and tenant data (M3.1)", () => {
 });
 
 describe("RLS: tenant B can read or change nothing of tenant A (docs/11 §Cloud tests)", () => {
+  it("every table with an org_id column has RLS enabled and a policy (invariant 7)", async () => {
+    const res = await withSystem(t.db, (tx) =>
+      tx.execute(sql`
+        SELECT c.relname AS table, c.relrowsecurity AS rls,
+               EXISTS (SELECT 1 FROM pg_policies p WHERE p.tablename = c.relname) AS policy
+        FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+        WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p')
+          AND NOT c.relispartition
+          AND EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = c.oid AND a.attname = 'org_id' AND NOT a.attisdropped)`),
+    );
+    const rows = res.rows as { table: string; rls: boolean; policy: boolean }[];
+    expect(rows.map((r) => r.table)).toEqual(
+      expect.arrayContaining(["fix_outputs", "monthly_reports", "incidents"]),
+    );
+    expect(rows.filter((r) => !r.rls || !r.policy).map((r) => r.table)).toEqual([]);
+  });
+
   const asB = <T>(fn: Parameters<typeof withOrg<T>>[2]) => withOrg(t.db, B, fn);
 
   it.each<[string, (tx: Parameters<Parameters<typeof withOrg>[2]>[0]) => Promise<unknown>]>([
