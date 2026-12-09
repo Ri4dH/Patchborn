@@ -14,6 +14,9 @@ primary_region = "fra"
 
 [env]
   NODE_ENV = "production"
+  # self-protection: our own SDK blocks every detector (ADR-0025); optionally set the SDK
+  # token as a Fly secret to report to Patchborn's own org. TOML cannot import BRAND:
+  PATCHBORN_MODE = "block" # brand-check: allow (env var name in deploy config)
   PORT = "4000"
   LOG_LEVEL = "info"
 

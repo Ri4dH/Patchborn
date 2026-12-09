@@ -1,0 +1,19 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Weekly dependency updates (docs/09). Exact pins stay exact; the SDK's runtime deps get their own PR and need review.",
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
+  "rangeStrategy": "pin",
+  "schedule": ["before 6am on monday"],
+  "minimumReleaseAge": "3 days",
+  "vulnerabilityAlerts": { "enabled": true, "schedule": ["at any time"] },
+  "packageRules": [
+    {
+      "matchFileNames": ["packages/sdk-node/package.json"],
+      "matchDepTypes": ["dependencies"],
+      "groupName": null,
+      "labels": ["sdk-runtime-dependency"],
+      "automerge": false
+    },
+    { "matchUpdateTypes": ["major"], "dependencyDashboardApproval": true }
+  ]
+}

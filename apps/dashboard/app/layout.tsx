@@ -1,6 +1,7 @@
 import { BRAND } from "@patchborn/shared";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { connection } from "next/server";
 import type { ReactNode } from "react";
 import "./globals.css";
 
@@ -9,7 +10,9 @@ export const metadata: Metadata = {
   description: "Attacks blocked inside your app, fixed by pull request.",
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+/** Every page renders per request so Next can apply the CSP nonce from proxy.ts (ADR-0025). */
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  await connection();
   return (
     <html lang="en">
       <body>

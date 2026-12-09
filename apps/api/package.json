@@ -15,13 +15,14 @@
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run --passWithNoTests",
     "test:integration": "vitest run -c vitest.integration.config.ts",
-    "start": "node --enable-source-maps dist/server.js"
+    "start": "node --import @patchborn/node/register --enable-source-maps dist/server.js"
   },
   "dependencies": {
     "@patchborn/billing": "workspace:*",
     "@patchborn/db": "workspace:*",
     "@patchborn/github": "workspace:*",
     "@patchborn/jobs": "workspace:*",
+    "@patchborn/node": "workspace:*",
     "@patchborn/reports": "workspace:*",
     "@patchborn/shared": "workspace:*",
     "@sentry/node": "11.24.0",

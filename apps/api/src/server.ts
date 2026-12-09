@@ -1,6 +1,6 @@
 /** API process entry: `node dist/server.js`. */
 import { StripeBillingProvider } from "@patchborn/billing";
-import { createDb } from "@patchborn/db";
+import { createDb, system } from "@patchborn/db";
 import { OctokitGitHubApp } from "@patchborn/github";
 import { PgBossJobQueue } from "@patchborn/jobs";
 import { buildApi } from "./app.js";
@@ -29,10 +29,13 @@ const github =
   env.GITHUB_WEBHOOK_SECRET &&
   env.GITHUB_STATE_SECRET
     ? {
-        app: new OctokitGitHubApp({
-          appId: env.GITHUB_APP_ID,
-          privateKey: env.GITHUB_APP_PRIVATE_KEY.replace(/\\n/g, "\n"),
-        }),
+        app: new OctokitGitHubApp(
+          {
+            appId: env.GITHUB_APP_ID,
+            privateKey: env.GITHUB_APP_PRIVATE_KEY.replace(/\\n/g, "\n"),
+          },
+          { onTokenMint: system.auditTokenMint(db, "system:api") },
+        ),
         slug: env.GITHUB_APP_SLUG,
         webhookSecret: env.GITHUB_WEBHOOK_SECRET,
         stateSecret: env.GITHUB_STATE_SECRET,

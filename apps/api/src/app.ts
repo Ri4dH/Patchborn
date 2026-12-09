@@ -1,5 +1,6 @@
 import type { Db } from "@patchborn/db";
 import type { JobQueue } from "@patchborn/jobs";
+import { patchborn } from "@patchborn/node";
 import { toNodeHandler } from "better-auth/node";
 import Fastify, { type FastifyInstance } from "fastify";
 import type { Auth, SessionResolver } from "./auth.js";
@@ -76,7 +77,15 @@ export function buildApi(opts: BuildOptions): { app: FastifyInstance; deps: ApiD
   });
   registerGzipJson(app);
   app.setErrorHandler(errorHandler);
-  app.get("/healthz", async () => ({ ok: true }));
+  // selfProtected: this API runs the Patchborn SDK with every detector blocking (docs/09)
+  app.get("/healthz", async () => {
+    const st = patchborn.status();
+    return {
+      ok: true,
+      selfProtected:
+        st.installed && st.enabled && Object.values(st.modes).every((m) => m === "block"),
+    };
+  });
   registerSdkRoutes(app, deps);
   registerDashboardRoutes(app, deps);
   registerAdminRoutes(app, deps);

@@ -15,19 +15,69 @@ export interface GitHubAppCredentials {
   privateKey: string;
 }
 
+/** One installation token minted by the App (docs/09 T8: audit log of every token mint). */
+export interface TokenMint {
+  installationId: number;
+  /** "agent-read": the fix agent's read-only token; "app": the worker/API's own calls. */
+  purpose: "agent-read" | "app";
+  repositories: string[] | "all";
+  permissions: Record<string, string>;
+  expiresAt: string | null;
+}
+
+export interface OctokitOptions {
+  baseUrl?: string;
+  /** Called after every installation token mint; must not throw (errors are ignored). */
+  onTokenMint?: (m: TokenMint) => void;
+}
+
+const ACCESS_TOKENS = /\/app\/installations\/(\d+)\/access_tokens$/;
+
 /** GitHub App backed by Octokit. Installation tokens are minted per call and never stored. */
 export class OctokitGitHubApp implements GitHubApp {
+  private readonly baseUrl: string;
+  private readonly onTokenMint: ((m: TokenMint) => void) | undefined;
+
   constructor(
     private readonly creds: GitHubAppCredentials,
-    private readonly baseUrl = "https://api.github.com",
-  ) {}
+    opts: OctokitOptions = {},
+  ) {
+    this.baseUrl = opts.baseUrl ?? "https://api.github.com";
+    this.onTokenMint = opts.onTokenMint;
+  }
+
+  private report(m: TokenMint): void {
+    try {
+      this.onTokenMint?.(m);
+    } catch {
+      // auditing must never break the GitHub call itself
+    }
+  }
 
   private forInstallation(installationId: number): Octokit {
-    return new Octokit({
+    const gh = new Octokit({
       baseUrl: this.baseUrl,
       authStrategy: createAppAuth,
       auth: { appId: this.creds.appId, privateKey: this.creds.privateKey, installationId },
     });
+    gh.hook.after("request", (res, options) => {
+      const url = String(options.url ?? "");
+      const m = ACCESS_TOKENS.exec(url.replace(/\{installation_id\}/, String(installationId)));
+      if (!m || String(options.method).toUpperCase() !== "POST") return;
+      const data = res.data as {
+        permissions?: Record<string, string>;
+        expires_at?: string;
+        repositories?: { full_name: string }[];
+      };
+      this.report({
+        installationId,
+        purpose: "app",
+        repositories: data.repositories?.map((r) => r.full_name) ?? "all",
+        permissions: data.permissions ?? {},
+        expiresAt: data.expires_at ?? null,
+      });
+    });
+    return gh;
   }
 
   async installationRepositories(installationId: number): Promise<InstalledRepo[]> {
@@ -66,6 +116,13 @@ export class OctokitGitHubApp implements GitHubApp {
       repositoryNames: opts.repositories,
       permissions: opts.permissions,
       refresh: true,
+    });
+    this.report({
+      installationId,
+      purpose: "agent-read",
+      repositories: opts.repositories,
+      permissions: opts.permissions as Record<string, string>,
+      expiresAt: res.expiresAt,
     });
     return { token: res.token, expiresAt: res.expiresAt };
   }

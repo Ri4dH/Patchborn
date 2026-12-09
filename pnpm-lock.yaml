@@ -41,6 +41,9 @@ importers:
       '@patchborn/jobs':
         specifier: workspace:*
         version: link:../../packages/jobs
+      '@patchborn/node':
+        specifier: workspace:*
+        version: link:../../packages/sdk-node
       '@patchborn/reports':
         specifier: workspace:*
         version: link:../../packages/reports

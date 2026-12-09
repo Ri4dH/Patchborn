@@ -150,4 +150,45 @@ describe("retention (docs/09)", () => {
     expect(runner.deleted.length).toBe(first.sessions);
     expect((await handleRetention(deps())).sessions).toBe(0);
   });
+
+  it("deletes instance metadata 30 days after the last heartbeat, keeps live ones (docs/09)", async () => {
+    await withSystem(t.db, (tx) =>
+      tx.execute(sql`INSERT INTO instances (id, org_id, environment_id, hostname_hash, node_version, sdk_version, git_sha, mode, counters, last_heartbeat_at)
+        VALUES ('ins_old', ${A.orgId}, ${A.environmentId}, 'h', '24', '0.1.0', 'abc', '{}'::jsonb, '{}'::jsonb, now() - interval '31 days'),
+               ('ins_new', ${A.orgId}, ${A.environmentId}, 'h', '24', '0.1.0', 'abc', '{}'::jsonb, '{}'::jsonb, now() - interval '29 days')`),
+    );
+    clock = Date.now();
+    expect((await handleRetention(deps())).instances).toBe(1);
+    const left = await withSystem(t.db, (tx) =>
+      tx.execute(sql`SELECT id FROM instances WHERE id IN ('ins_old', 'ins_new')`),
+    );
+    expect((left.rows as { id: string }[]).map((r) => r.id)).toEqual(["ins_new"]);
+  });
+
+  it("token mints are written to the audit log, asynchronously", async () => {
+    const { system } = await import("@patchborn/db");
+    system.auditTokenMint(
+      t.db,
+      "system:worker",
+    )({ installationId: 42, purpose: "agent-read", repositories: ["shop"] } as never);
+    const rows = await (async () => {
+      for (let i = 0; i < 40; i++) {
+        const r = await withSystem(t.db, (tx) =>
+          tx.execute(
+            sql`SELECT actor, action, payload FROM admin_audit_log WHERE action = 'github.token_minted'`,
+          ),
+        );
+        if (r.rows.length) return r.rows;
+        await new Promise((res) => setTimeout(res, 50));
+      }
+      return [];
+    })();
+    expect(rows).toEqual([
+      {
+        actor: "system:worker",
+        action: "github.token_minted",
+        payload: { installationId: 42, purpose: "agent-read", repositories: ["shop"] },
+      },
+    ]);
+  });
 });

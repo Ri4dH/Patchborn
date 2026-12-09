@@ -32,10 +32,10 @@ const deps: WorkerDeps = {
 // GitHub App (onboarding and fix PRs); the fix pipeline also needs the agents (ant apply)
 const github =
   env.GITHUB_APP_ID && env.GITHUB_APP_PRIVATE_KEY
-    ? new OctokitGitHubApp({
-        appId: env.GITHUB_APP_ID,
-        privateKey: env.GITHUB_APP_PRIVATE_KEY.replace(/\\n/g, "\n"),
-      })
+    ? new OctokitGitHubApp(
+        { appId: env.GITHUB_APP_ID, privateKey: env.GITHUB_APP_PRIVATE_KEY.replace(/\\n/g, "\n") },
+        { onTokenMint: system.auditTokenMint(db, "system:worker") },
+      )
     : undefined;
 if (github) deps.github = github;
 const fixConfig = loadFixAgentConfig(process.env);

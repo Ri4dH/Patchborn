@@ -22,6 +22,9 @@ export interface Cloud {
   /** "kid:base64" for the SDK's config-public-key env var. */
   publicKey: string;
   tenant: { orgId: string; userId: string; appId: string; environmentId: string; token: string };
+  /** For starting a second API process against the same database. */
+  dbUrl: string;
+  signingKeyPem: string;
   stop(): Promise<void>;
 }
 
@@ -70,6 +73,8 @@ export async function startCloud(
     jobs,
     publicKey: `k1:${key.publicKeyBase64}`,
     tenant,
+    dbUrl,
+    signingKeyPem: key.privatePem,
     async stop() {
       await app.close();
       await pool.end();

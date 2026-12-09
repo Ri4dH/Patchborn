@@ -52,3 +52,25 @@ incident and the email. Then repeat for production.
 4. Ship a fixed SDK, then switch it off again with a reason.
 
 Customers can also disable the SDK themselves with `PATCHBORN_DISABLE=true`.
+
+## Rotating secrets (docs/09 T2, T8)
+
+- **Config-signing key (Ed25519).** SDKs trust only the public keys embedded at build time
+  (several are allowed, matched by `kid`). Rotation takes two releases:
+  1. `node scripts/gen-config-key.mjs` for a new key `k2`. Build and publish an SDK whose
+     `CONFIG_PUBLIC_KEYS` contains **both** `k1` and `k2`.
+  2. Wait until heartbeats show most instances on that SDK version. Then set
+     `CONFIG_SIGNING_KEY` / `CONFIG_SIGNING_KID=k2` on the API and deploy.
+  3. A later SDK release drops `k1`. SDKs that see a signature they cannot verify keep their
+     last good config, so they keep protecting during the switch.
+  If the private key leaks: set the global kill switch only if a malicious config is
+  actually being served, then do steps 1–3 urgently.
+- **GitHub App private key.** In the App settings, generate a second key, set
+  `GITHUB_APP_PRIVATE_KEY` on API and worker, deploy, then delete the old key in GitHub.
+  Token mints are in `admin_audit_log` (`github.token_minted`) to check for misuse.
+- **GitHub webhook secret / Stripe webhook secret.** Change it in GitHub (App settings) or
+  Stripe (endpoint → roll secret), set `GITHUB_WEBHOOK_SECRET` / `STRIPE_WEBHOOK_SECRET`,
+  deploy. Deliveries signed with the old secret fail with 403 and are retried by the sender.
+- **`BETTER_AUTH_SECRET`.** Rotating signs everyone out. **`IP_SALT_SECRET`.** Rotating
+  breaks continuity of hashed IPs in new detections; old rows keep their old hashes.
+- **SDK tokens** are rotated by customers on the setup page (create new, deploy, revoke old).

@@ -27,7 +27,8 @@ FROM runtime AS api
 COPY --from=build --chown=app /out/api /app
 COPY --from=build --chown=app /out/db /db
 EXPOSE 4000
-CMD ["node", "--enable-source-maps", "dist/server.js"]
+# the API protects itself with its own SDK in block mode (docs/09, ADR-0025)
+CMD ["node", "--import", "@patchborn/node/register", "--enable-source-maps", "dist/server.js"]
 
 FROM runtime AS worker
 COPY --from=build --chown=app /out/worker /app

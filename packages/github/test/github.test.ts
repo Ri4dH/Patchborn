@@ -128,7 +128,11 @@ describe("OctokitGitHubApp (HTTP layer)", () => {
 
   it("mints a read-only token scoped to one repository, authenticated with an app JWT", async () => {
     calls.length = 0;
-    const t = await new OctokitGitHubApp({ appId: "1", privateKey }, base).mintToken(42, {
+    const mints: unknown[] = [];
+    const t = await new OctokitGitHubApp(
+      { appId: "1", privateKey },
+      { baseUrl: base, onTokenMint: (m) => mints.push(m) },
+    ).mintToken(42, {
       repositories: ["shop"],
       permissions: { contents: "read" },
     });
@@ -136,16 +140,46 @@ describe("OctokitGitHubApp (HTTP layer)", () => {
     const call = calls.find((c) => c.url.startsWith("/app/installations/42/access_tokens"));
     expect(call?.body).toEqual({ repositories: ["shop"], permissions: { contents: "read" } });
     expect(call?.auth).toMatch(/^bearer ey/i);
+    // docs/09 T8: every mint is reported for the audit log
+    expect(mints).toEqual([
+      {
+        installationId: 42,
+        purpose: "agent-read",
+        repositories: ["shop"],
+        permissions: { contents: "read" },
+        expiresAt: "2026-12-08T13:00:00Z",
+      },
+    ]);
   });
 
   it("reads files and returns null for missing ones", async () => {
-    const gh = new OctokitGitHubApp({ appId: "1", privateKey }, base);
+    const mints: { purpose: string }[] = [];
+    const gh = new OctokitGitHubApp(
+      { appId: "1", privateKey },
+      { baseUrl: base, onTokenMint: (m) => mints.push(m) },
+    );
     expect(await gh.getFile(42, "acme/shop", "package.json", "main")).toBe('{"name":"shop"}');
+    // the installation client's own token mint is reported too (once, then cached)
+    expect(mints).toEqual([
+      expect.objectContaining({
+        installationId: 42,
+        purpose: "app",
+        permissions: { contents: "read" },
+      }),
+    ]);
     expect(await gh.getFile(42, "acme/shop", "nope.json", "main")).toBeNull();
   });
 
   it("creates blob → tree → commit → ref, then a non-draft PR with labels", async () => {
-    const gh = new OctokitGitHubApp({ appId: "1", privateKey }, base);
+    const gh = new OctokitGitHubApp(
+      { appId: "1", privateKey },
+      {
+        baseUrl: base,
+        onTokenMint: () => {
+          throw new Error("audit sink down");
+        },
+      },
+    );
     calls.length = 0;
     const { commitSha } = await gh.createBranchCommit(42, "acme/shop", {
       baseSha: "base0000",

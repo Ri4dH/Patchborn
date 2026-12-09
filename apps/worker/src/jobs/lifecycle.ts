@@ -128,7 +128,7 @@ export const AGENT_SESSION_RETENTION_DAYS = RETENTION.agentSessionDays;
  */
 export async function handleRetention(
   deps: WorkerDeps,
-): Promise<{ detections: number; sessions: number; fixOutputs: number }> {
+): Promise<{ detections: number; sessions: number; fixOutputs: number; instances: number }> {
   await withSystem(deps.db, (tx) => system.ensureDetectionPartitions(tx, 3));
   let detections = 0;
   for (const orgId of await withSystem(deps.db, (tx) => system.listOrgIds(tx))) {
@@ -161,5 +161,6 @@ export async function handleRetention(
     }
   }
   const fixOutputs = await withSystem(deps.db, (tx) => deleteExpiredFixOutputs(tx, deps.now()));
-  return { detections, sessions, fixOutputs };
+  const instances = await withSystem(deps.db, (tx) => system.deleteStaleInstances(tx, deps.now()));
+  return { detections, sessions, fixOutputs, instances };
 }

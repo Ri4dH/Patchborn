@@ -4,7 +4,7 @@
  */
 import { newId } from "@patchborn/shared";
 import { asc, eq, inArray, sql } from "drizzle-orm";
-import type { Tx } from "./client.js";
+import { type Db, type Tx, withSystem } from "./client.js";
 import {
   accounts,
   adminAuditLog,
@@ -215,4 +215,33 @@ export async function orgHasStripeCustomer(tx: Tx, orgId: string): Promise<boole
 export async function orgName(tx: Tx, orgId: string): Promise<string | null> {
   const [r] = await tx.select({ name: orgs.name }).from(orgs).where(eq(orgs.id, orgId));
   return r?.name ?? null;
+}
+
+/**
+ * Audit sink for GitHub App installation token mints (docs/09 T8). Fire-and-forget: the
+ * write runs in the background and failures are reported to stderr, never to the caller.
+ */
+export function auditTokenMint(db: Db, actor: string): (m: { installationId: number }) => void {
+  return (m) => {
+    withSystem(db, (tx) =>
+      auditAdminAction(tx, actor, "github.token_minted", { ...m } as Record<string, unknown>),
+    ).catch((err: unknown) => {
+      console.error(
+        JSON.stringify({
+          level: "error",
+          msg: "token mint audit failed",
+          error: err instanceof Error ? err.message : String(err),
+        }),
+      );
+    });
+  };
+}
+
+/** Instance metadata is kept 30 days after its last heartbeat (docs/09 §Data inventory). */
+export const INSTANCE_RETENTION_DAYS = 30;
+
+export async function deleteStaleInstances(tx: Tx, now: Date): Promise<number> {
+  const cutoff = new Date(now.getTime() - INSTANCE_RETENTION_DAYS * 86_400_000);
+  const res = await tx.execute(sql`DELETE FROM instances WHERE last_heartbeat_at < ${cutoff}`);
+  return res.rowCount ?? 0;
 }

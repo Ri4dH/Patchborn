@@ -23,6 +23,7 @@ let api: ReturnType<typeof buildApi>["app"];
 let next: ChildProcess;
 let closeDb: () => Promise<void>;
 let cookie = "";
+let rawSetCookies: string[] = [];
 let appId = "";
 const incidentId = "inc_dashboarde2e0000000000001";
 
@@ -70,6 +71,7 @@ beforeAll(async () => {
     }),
   });
   if (res.status !== 200) throw new Error(`sign-up via proxy: ${res.status} ${await res.text()}`);
+  rawSetCookies = res.headers.getSetCookie();
   cookie = res.headers
     .getSetCookie()
     .map((c) => c.split(";")[0])
@@ -141,8 +143,32 @@ describe("dashboard pages (M3.6)", () => {
     expect([307, 308, 303]).toContain(res.status);
     expect(res.headers.get("location")).toContain("/login");
     const login = await fetch(`${ORIGIN}/login`);
-    expect(login.headers.get("content-security-policy")).toContain("frame-ancestors 'none'");
+    const csp = login.headers.get("content-security-policy") ?? "";
+    expect(csp).toContain("frame-ancestors 'none'");
     expect(login.headers.get("strict-transport-security")).toContain("max-age");
+    // M5.6: nonce-based script policy; every script Next renders carries this request's nonce
+    expect(csp).not.toContain("unsafe-inline");
+    const nonce = /'nonce-([^']+)'/.exec(csp)?.[1];
+    expect(nonce).toBeTruthy();
+    const html = await login.text();
+    const scripts = [...html.matchAll(/<script\b[^>]*>/g)].map((m) => m[0]);
+    expect(scripts.length).toBeGreaterThan(0);
+    for (const tag of scripts) expect(tag).toContain(`nonce="${nonce}"`);
+    const again = await fetch(`${ORIGIN}/login`);
+    expect(again.headers.get("content-security-policy")).not.toContain(`'nonce-${nonce}'`);
+    // API responses through the proxy never render as pages
+    expect((await fetch(`${ORIGIN}/api/me`)).headers.get("content-security-policy")).toContain(
+      "default-src 'none'",
+    );
+    const sec = await fetch(`${ORIGIN}/.well-known/security.txt`);
+    expect(await sec.text()).toMatch(/^Contact: mailto:security@/);
+  });
+
+  it("session cookies are HttpOnly and SameSite=Lax (docs/09)", () => {
+    const session = rawSetCookies.find((c) => /session_token=/.test(c));
+    expect(session).toBeDefined();
+    expect(session).toMatch(/;\s*HttpOnly/i);
+    expect(session).toMatch(/;\s*SameSite=Lax/i);
   });
 
   it("docs are public: no session needed (M5.4)", async () => {
