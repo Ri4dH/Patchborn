@@ -61,7 +61,7 @@ describe("notifications (M3.7)", () => {
     const id = inc?.id as string;
     expect(
       await handleNotify(deps, { orgId: A.orgId, incidentId: id, kind: "incident_opened" }),
-    ).toEqual({ sent: 0, skipped: "debounced" });
+    ).toEqual({ sent: 0, slack: false, skipped: "debounced" });
     clock = new Date(clock.getTime() + DEBOUNCE_MS + 1000);
     expect(
       (await handleNotify(deps, { orgId: A.orgId, incidentId: id, kind: "fix_proposed" })).sent,
@@ -81,6 +81,6 @@ describe("notifications (M3.7)", () => {
         incidentId: inc?.id as string,
         kind: "needs_human",
       }),
-    ).toEqual({ sent: 0, skipped: "email disabled" });
+    ).toEqual({ sent: 0, slack: false, skipped: "email disabled" });
   });
 });

@@ -1,5 +1,6 @@
 import {
   appendEvents,
+  countRunningFixes,
   type DetectionRow,
   getApp,
   getAppSettings,
@@ -41,6 +42,10 @@ interface Prepared {
   targetSha: string | null;
 }
 
+const DEFERRED = "deferred";
+/** Retry delay when an app is at settings.maxConcurrentFixes. */
+export const DEFER_SEC = 300;
+
 /** Step 1: eligibility (docs/07 pipeline). */
 async function prepare(
   deps: WorkerDeps,
@@ -52,10 +57,14 @@ async function prepare(
     const settings = await getAppSettings(tx, incident.appId);
     if (!app.repoFullName || !app.githubInstallationId || !app.defaultBranch)
       return "no repository connected";
+    if (!settings.autoFixConsent) return "no consent to code processing (auto-fix settings)";
     if (!job.manual && !settings.autoFix) return "auto-fix is off";
     if (incident.status !== "open" && !(job.manual && incident.status === "needs_human"))
       return `incident is ${incident.status}`;
     if (incident.autoFixPaused && !job.manual) return "auto-fix paused after a closed pull request";
+    const running = await countRunningFixes(tx, incident.appId);
+    if (running >= settings.maxConcurrentFixes)
+      return `${DEFERRED}: ${running} fix(es) already running`;
     const attempts = await listFixAttempts(tx, incident.id);
     const attemptNo = attempts.length + 1;
     if (attemptNo > (job.manual ? MAX_TOTAL_ATTEMPTS : MAX_AUTO_ATTEMPTS))
@@ -92,7 +101,16 @@ export async function handleFixStart(
   job: JobPayload<typeof QUEUES.fixStart>,
 ): Promise<FixStartResult> {
   const p = await prepare(deps, job);
-  if (typeof p === "string") return { outcome: "skipped", reason: p };
+  if (typeof p === "string") {
+    // at the app's concurrency limit: try again later instead of dropping the incident
+    if (p.startsWith(DEFERRED)) {
+      await deps.jobs.send(QUEUES.fixStart, job, {
+        singletonKey: job.incidentId,
+        startAfterSec: DEFER_SEC,
+      });
+    }
+    return { outcome: "skipped", reason: p };
+  }
   const scope = { orgId: job.orgId };
   const { incident, attemptNo, repo } = p;
   const fixAttemptId = newId("fix");

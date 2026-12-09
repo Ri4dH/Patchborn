@@ -11,6 +11,7 @@ import { ManagedAgentsRunner } from "./fix/managed-agents-runner.js";
 import { DbFixQuota } from "./fix/quota.js";
 import { HANDLERS, runJob } from "./handlers.js";
 import { LogEmailSender, ResendEmailSender } from "./notify/email.js";
+import { HttpSlackSender } from "./notify/slack.js";
 import { initSentry } from "./sentry.js";
 
 const env = loadWorkerEnv(process.env);
@@ -25,6 +26,7 @@ const deps: WorkerDeps = {
     ? new ResendEmailSender(env.RESEND_API_KEY, env.EMAIL_FROM)
     : new LogEmailSender(),
   dashboardOrigin: env.DASHBOARD_ORIGIN,
+  slack: new HttpSlackSender(),
 };
 
 // GitHub App (onboarding and fix PRs); the fix pipeline also needs the agents (ant apply)

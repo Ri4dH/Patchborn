@@ -6,6 +6,7 @@ import {
   linkRepository,
   listActiveVirtualPatches,
   listIncidents,
+  recordAutoFixConsent,
   updateAppSettings,
   withOrg,
 } from "@patchborn/db";
@@ -86,6 +87,7 @@ beforeAll(async () => {
       defaultBranch: "main",
     });
     await updateAppSettings(tx, cloud.tenant.appId, { autoFix: true });
+    await recordAutoFixConsent(tx, cloud.tenant.appId, "usr_test", new Date());
   });
   const runner = new FakeFixRunner(
     [

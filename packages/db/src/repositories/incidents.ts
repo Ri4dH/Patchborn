@@ -157,3 +157,13 @@ export async function incidentCounts(tx: Tx, appId: string) {
     .where(eq(incidents.appId, appId))
     .groupBy(incidents.status, incidents.severity);
 }
+
+/** Fix attempts currently running for an app (settings.maxConcurrentFixes, docs/02 F6). */
+export async function countRunningFixes(tx: Tx, appId: string): Promise<number> {
+  const [r] = await tx
+    .select({ n: sql<number>`count(*)::int` })
+    .from(fixAttempts)
+    .innerJoin(incidents, eq(incidents.id, fixAttempts.incidentId))
+    .where(and(eq(incidents.appId, appId), eq(fixAttempts.status, "running")));
+  return r?.n ?? 0;
+}

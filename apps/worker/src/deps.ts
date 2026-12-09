@@ -3,6 +3,7 @@ import type { GitHubApp } from "@patchborn/github";
 import type { JobQueue } from "@patchborn/jobs";
 import type { FixDeps } from "./fix/context.js";
 import type { EmailSender } from "./notify/email.js";
+import type { SlackSender } from "./notify/slack.js";
 
 /** Collaborators of every job handler (fakes in tests). */
 export interface WorkerDeps {
@@ -10,6 +11,8 @@ export interface WorkerDeps {
   jobs: JobQueue;
   now: () => Date;
   email: EmailSender;
+  /** Slack webhook sender (Team plan); absent → Slack is skipped. */
+  slack?: SlackSender;
   /** Public dashboard origin, for links in notifications. */
   dashboardOrigin: string;
   /** Fix pipeline collaborators; absent when agents or the GitHub App are not configured. */

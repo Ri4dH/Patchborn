@@ -127,3 +127,21 @@ export function failureCopy(reason: string | null): string {
 export function canStartFix(status: string): boolean {
   return status === "open" || status === "needs_human";
 }
+
+/** Days an app watches before the dashboard suggests block mode (docs/02 F6). */
+export const SUGGEST_BLOCK_AFTER_DAYS = 7;
+
+/**
+ * Banner text suggesting block mode once an app has watched for 7 days and some detector is
+ * still in watch-only mode; null otherwise.
+ */
+export function blockSuggestion(
+  createdAt: string,
+  modes: Record<string, string>,
+  now = new Date(),
+): string | null {
+  const days = Math.floor((now.getTime() - new Date(createdAt).getTime()) / 86_400_000);
+  const watching = Object.values(modes).filter((m) => m === "monitor").length;
+  if (days < SUGGEST_BLOCK_AFTER_DAYS || watching === 0) return null;
+  return `This app has been in watch-only mode for ${days} days. If the incidents so far are real attacks (not false positives), switch to Block in Settings so attacks are stopped, not only reported.`;
+}

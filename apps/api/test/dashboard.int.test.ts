@@ -291,16 +291,30 @@ describe("incident actions", () => {
     });
     expect((on.json() as { virtualPatch: { status: string } }).virtualPatch.status).toBe("active");
 
+    const fix = () =>
+      app.inject({
+        method: "POST",
+        url: `/api/incidents/${incId}/fix`,
+        headers: as(cookie),
+        payload: {},
+      });
+    // no code goes to the fix agent before an admin consents (M5.5)
+    const refused = await fix();
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json()).toMatchObject({
+      error: { code: "state_conflict", message: expect.stringMatching(/Anthropic/) },
+    });
     expect(
       (
         await app.inject({
-          method: "POST",
-          url: `/api/incidents/${incId}/fix`,
+          method: "PATCH",
+          url: `/api/apps/${appId}`,
           headers: as(cookie),
-          payload: {},
+          payload: { settings: { autoFix: true }, autoFixConsent: true },
         })
       ).statusCode,
-    ).toBe(202);
+    ).toBe(200);
+    expect((await fix()).statusCode).toBe(202);
     expect(
       jobs.jobs.some((j) => j.queue === "fix.start" && (j.data as { manual: boolean }).manual),
     ).toBe(true);

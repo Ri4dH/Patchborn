@@ -1,4 +1,11 @@
-import { type Db, linkRepository, listIncidents, updateAppSettings, withOrg } from "@patchborn/db";
+import {
+  type Db,
+  linkRepository,
+  listIncidents,
+  recordAutoFixConsent,
+  updateAppSettings,
+  withOrg,
+} from "@patchborn/db";
 import { FakeGitHubApp } from "@patchborn/github";
 import { InMemoryJobQueue } from "@patchborn/jobs";
 import type { FixReport } from "@patchborn/shared/schemas";
@@ -94,6 +101,7 @@ export async function openIncident(db: Db, t: Tenant, fingerprint: string): Prom
       defaultBranch: "main",
     });
     await updateAppSettings(tx, t.appId, { autoFix: true });
+    await recordAutoFixConsent(tx, t.appId, "usr_test", new Date());
   });
   await ingest(db, t, [
     detection(fingerprint, {

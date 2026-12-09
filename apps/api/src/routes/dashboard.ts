@@ -21,6 +21,7 @@ import {
   listMyMemberships,
   listRoutes,
   listSdkTokens,
+  recordAutoFixConsent,
   revokeSdkToken,
   updateAppSettings,
   withOrg,
@@ -34,6 +35,10 @@ import { z } from "zod";
 import type { ApiDeps } from "../app.js";
 import { ApiError } from "../errors.js";
 import { assertCanCreateApp, assertSettingsAllowed } from "../plan-limits.js";
+
+const AUTO_FIX_CONSENT_REQUIRED =
+  "Auto-fix sends the code of affected files to the fix agent (Anthropic) for each incident. An admin must accept this in the app's settings first.";
+
 import { type DashboardPrincipal, dashboardPrincipal, requireAdmin } from "../plugins/session.js";
 
 const Id = z.string().min(1).max(64);
@@ -133,11 +138,18 @@ export function registerDashboardRoutes(app: FastifyInstance, deps: ApiDeps): vo
     const p = await auth(req);
     requireAdmin(p);
     const { appId } = AppParams.parse(req.params);
-    const patch = AppSettingsPatch.parse(
-      (req.body as { settings?: unknown } | null)?.settings ?? {},
-    );
+    const body = (req.body ?? {}) as { settings?: unknown; autoFixConsent?: unknown };
+    const patch = AppSettingsPatch.parse(body.settings ?? {});
+    const now = new Date(deps.now());
     return scoped(p, async (tx) => {
-      await assertSettingsAllowed(tx, p.orgId, patch, new Date(deps.now()));
+      await assertSettingsAllowed(tx, p.orgId, patch, now);
+      // docs/07: code is processed by the fix agent only after explicit consent
+      if (patch.autoFix === true && !(await getAppSettings(tx, appId)).autoFixConsent) {
+        if (body.autoFixConsent !== true) {
+          throw new ApiError("validation_failed", AUTO_FIX_CONSENT_REQUIRED);
+        }
+        await recordAutoFixConsent(tx, appId, p.userId, now);
+      }
       return { settings: await updateAppSettings(tx, appId, patch) };
     });
   });
@@ -236,7 +248,11 @@ export function registerDashboardRoutes(app: FastifyInstance, deps: ApiDeps): vo
   app.post("/api/incidents/:id/fix", async (req, reply) => {
     const p = await auth(req);
     const { id } = IncidentParams.parse(req.params);
-    const inc = await scoped(p, (tx) => getIncident(tx, id)); // visible to this org?
+    const { inc, settings } = await scoped(p, async (tx) => {
+      const inc = await getIncident(tx, id); // visible to this org?
+      return { inc, settings: await getAppSettings(tx, inc.appId) };
+    });
+    if (!settings.autoFixConsent) throw new ApiError("state_conflict", AUTO_FIX_CONSENT_REQUIRED);
     if (inc.status !== "open" && inc.status !== "needs_human") {
       throw new ApiError(
         "state_conflict",

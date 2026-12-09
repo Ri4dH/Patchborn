@@ -8,10 +8,25 @@ export const AllowlistHostname = z
   .max(253)
   .regex(/^(?:\*\.)?[a-z0-9.-]+$|^\[?[0-9a-f:.]+\]?$/i);
 
+/**
+ * Slack incoming webhook. Only Slack's own host: the worker POSTs to this URL, so any other
+ * host would let a tenant make our infrastructure call arbitrary addresses (docs/09).
+ */
+export const SlackWebhookUrl = z
+  .string()
+  .max(500)
+  .regex(
+    /^https:\/\/hooks\.slack\.com\/services\/[A-Za-z0-9/_-]+$/,
+    "must be a Slack incoming webhook URL (https://hooks.slack.com/services/…)",
+  );
+
 const Notifications = z.object({
   email: z.boolean(),
-  slackWebhookUrl: z.url().nullable(),
+  slackWebhookUrl: SlackWebhookUrl.nullable(),
 });
+
+/** Who agreed that code is processed by the fix agent (Anthropic) and when (docs/07). */
+export const AutoFixConsent = z.object({ userId: z.string(), at: z.iso.datetime() });
 
 /** Settings fields without defaults (used for PATCH). */
 const fields = {
@@ -43,6 +58,8 @@ export const AppSettings = z.object({
   notifications: fields.notifications.default({ email: true, slackWebhookUrl: null }),
   showRawIps: fields.showRawIps.default(false),
   retentionDays: fields.retentionDays.default(7),
+  /** Set by the API when an admin accepts; required for any fix attempt. Not patchable. */
+  autoFixConsent: AutoFixConsent.nullable().default(null),
 });
 export type AppSettings = z.infer<typeof AppSettings>;
 

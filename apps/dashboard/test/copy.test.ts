@@ -1,6 +1,7 @@
 import { DETECTOR_IDS, INCIDENT_STATUSES } from "@patchborn/shared";
 import { describe, expect, it } from "vitest";
 import {
+  blockSuggestion,
   canStartFix,
   DETECTOR_COPY,
   eventCopy,
@@ -41,5 +42,15 @@ describe("dashboard copy (docs/02 §Copy guidelines)", () => {
     expect(canStartFix("open")).toBe(true);
     expect(canStartFix("fixing")).toBe(false);
     expect(canStartFix("fix_proposed")).toBe(false);
+  });
+
+  it("suggests block mode after 7 days of watching only (M5.5)", () => {
+    const now = new Date("2026-12-08T12:00:00Z");
+    const modes = { sql_injection: "monitor", ssrf: "block" };
+    expect(blockSuggestion("2026-12-05T00:00:00Z", modes, now)).toBeNull();
+    expect(blockSuggestion("2026-11-30T00:00:00Z", modes, now)).toMatch(
+      /watch-only mode for 8 days/,
+    );
+    expect(blockSuggestion("2026-11-01T00:00:00Z", { sql_injection: "block" }, now)).toBeNull();
   });
 });

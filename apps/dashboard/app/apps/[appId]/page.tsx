@@ -1,7 +1,7 @@
 import type { IncidentStatus, Mode, Severity } from "@patchborn/shared";
 import Link from "next/link";
 import { Badge, Card, Empty } from "@/components/ui";
-import { modeLabel, SEVERITY_TONE, timeAgo } from "@/lib/copy";
+import { blockSuggestion, modeLabel, SEVERITY_TONE, timeAgo } from "@/lib/copy";
 import { apiGet } from "@/lib/server-api";
 import type { AppDto, EnvironmentDto, IncidentDto, InstanceDto } from "@/lib/types";
 
@@ -14,6 +14,7 @@ export default async function OverviewPage({ params }: { params: Promise<{ appId
       app: AppDto;
       environments: EnvironmentDto[];
       incidentCounts: { status: IncidentStatus; severity: Severity; n: number }[];
+      settings: { modes: Record<string, string> };
     }>(`/api/apps/${appId}`),
     apiGet<{ instances: InstanceDto[] }>(`/api/apps/${appId}/instances`),
     apiGet<{ incidents: IncidentDto[] }>(`/api/apps/${appId}/incidents`),
@@ -26,8 +27,17 @@ export default async function OverviewPage({ params }: { params: Promise<{ appId
   const open = detail.incidentCounts.filter(
     (c) => c.status !== "resolved" && c.status !== "ignored",
   );
+  const suggestion = blockSuggestion(detail.app.createdAt, detail.settings.modes);
   return (
     <div className="space-y-6">
+      {suggestion ? (
+        <p className="rounded-md bg-blue-50 p-3 text-sm text-blue-900">
+          {suggestion}{" "}
+          <Link className="underline" href={`/apps/${appId}/settings`}>
+            Open settings
+          </Link>
+        </p>
+      ) : null}
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold">{detail.app.name}</h1>
         <nav className="flex gap-4 text-sm">
@@ -36,6 +46,9 @@ export default async function OverviewPage({ params }: { params: Promise<{ appId
           </Link>
           <Link href={`/apps/${appId}/setup`} className="text-brand">
             Setup
+          </Link>
+          <Link href={`/apps/${appId}/settings`} className="text-brand">
+            Settings
           </Link>
           <Link
             href={`/apps/${appId}/reports/${new Date().toISOString().slice(0, 7)}`}

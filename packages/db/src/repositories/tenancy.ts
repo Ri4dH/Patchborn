@@ -95,6 +95,19 @@ export async function updateAppSettings(
   return next;
 }
 
+/** Records an admin's consent to code processing by the fix agent (docs/07 §Data handling). */
+export async function recordAutoFixConsent(
+  tx: Tx,
+  appId: string,
+  userId: string,
+  now: Date,
+): Promise<AppSettings> {
+  const current = await getAppSettings(tx, appId);
+  const next = AppSettings.parse({ ...current, autoFixConsent: { userId, at: now.toISOString() } });
+  await tx.update(apps).set({ settings: next }).where(eq(apps.id, appId));
+  return next;
+}
+
 export async function listEnvironments(tx: Tx, appId: string): Promise<EnvironmentRow[]> {
   return tx
     .select()
