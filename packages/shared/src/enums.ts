@@ -49,5 +49,11 @@ export const DETECTION_REASONS = [
 ] as const;
 export type DetectionReason = (typeof DETECTION_REASONS)[number];
 
+/**
+ * Heuristic reasons that only report, whatever the detector's mode or virtual patches:
+ * argument injection into execFile/spawn without a shell (docs/04, M6.5).
+ */
+export const MONITOR_ONLY_REASONS: readonly DetectionReason[] = ["ARG_INJECTION"];
+
 export const FRAMEWORK_NAMES = ["express", "fastify", "next", "http"] as const;
 export type FrameworkName = (typeof FRAMEWORK_NAMES)[number];

@@ -1,4 +1,5 @@
 import { promisify } from "node:util";
+import type { ArgvOperation } from "../detectors/argv.js";
 import type { ShellOperation } from "../detectors/shell.js";
 import type { CorePatch } from "../patches.js";
 import { type AnyFunction, wrapMethod } from "../util/patch.js";
@@ -17,14 +18,15 @@ function optionsArg(args: readonly unknown[]): { shell?: unknown } | null {
 }
 
 /**
- * `spawn*`/`execFile*`: inspected only with a truthy `shell` option, where Node joins file
- * and args with spaces into one command line (docs/04 §Sinks). Without a shell, argv
- * heuristics are M6 (monitor-only).
+ * `spawn*`/`execFile*`: with a truthy `shell` option Node joins file and args with spaces
+ * into one command line (shell detector). Without a shell the argv goes to the
+ * monitor-only argument-injection heuristics (M6.5).
  */
-function shellOptionOp(args: readonly unknown[]): ShellOperation | null {
-  if (typeof args[0] !== "string" || !optionsArg(args)?.shell) return null;
+function shellOptionOp(args: readonly unknown[]): ShellOperation | ArgvOperation | null {
+  if (typeof args[0] !== "string") return null;
   const argv = Array.isArray(args[1]) ? (args[1] as unknown[]).map(String) : [];
-  return { kind: "shell", command: [args[0], ...argv].join(" ") };
+  if (optionsArg(args)?.shell) return { kind: "shell", command: [args[0], ...argv].join(" ") };
+  return { kind: "argv", file: args[0], args: argv.slice(0, 200) };
 }
 
 const hasCallback = (args: readonly unknown[]): boolean =>

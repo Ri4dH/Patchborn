@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import {
   computeFingerprint,
   MONITOR_ONLY_DETECTORS,
+  MONITOR_ONLY_REASONS,
   newId,
   redactInputSnippet,
   routeKey,
@@ -10,6 +11,7 @@ import type { DetectionEvent, StackFrame } from "@patchborn/shared/schemas";
 import type { Agent } from "./agent.js";
 import type { RequestContext } from "./context/request-context.js";
 import { routeInfo } from "./context/route.js";
+import { type ArgvOperation, argvDetector } from "./detectors/argv.js";
 import { type NoSqlOperation, nosqlDetector } from "./detectors/nosql.js";
 import { type PathOperation, pathDetector } from "./detectors/path.js";
 import { type LlmOperation, promptDetector } from "./detectors/prompt.js";
@@ -28,7 +30,8 @@ export type Operation =
   | PathOperation
   | UrlOperation
   | NoSqlOperation
-  | LlmOperation;
+  | LlmOperation
+  | ArgvOperation;
 
 /** Outcome of inspecting one sink call. */
 export type Decision =
@@ -60,6 +63,8 @@ function runDetector(
       return ssrfDetector.check(op, inputs, budget);
     case "llm":
       return promptDetector.check(op, inputs, budget);
+    case "argv":
+      return argvDetector.check(op, inputs);
   }
 }
 
@@ -110,7 +115,11 @@ export function decide(
   if (configured === "off") return ALLOW;
   // verified self-attack probes are observed, never blocked: the sink must be reached (docs/08)
   const mode =
-    ctx.probeRunId || MONITOR_ONLY_DETECTORS.includes(result.detector) ? "monitor" : configured;
+    ctx.probeRunId ||
+    MONITOR_ONLY_DETECTORS.includes(result.detector) ||
+    MONITOR_ONLY_REASONS.includes(result.reason)
+      ? "monitor"
+      : configured;
   const blocked = mode === "block";
 
   const event: DetectionEvent = {

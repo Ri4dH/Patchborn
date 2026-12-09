@@ -179,6 +179,14 @@ Severity `critical` for cloud-metadata addresses (`169.254.169.254`, `fd00:ec2::
 
 ---
 
+## Argument injection (M6.5, monitor-only, ADR-0030)
+`execFile`/`spawn` **without** a shell cannot be shell-injected, but a request value can
+still become an *option* (`git log --output=/tmp/x`, `ssh -oProxyCommand=…`,
+`tar --checkpoint-action=exec=…`) or choose the program. Reported as `shell_injection` /
+`ARG_INJECTION` when the value starts with `-` (negative numbers excepted) and lands
+before any `--`, or equals the program name; known command-running options rate `high`.
+Never blocks (`MONITOR_ONLY_REASONS`), not even through a virtual patch.
+
 ## Later detectors (design notes only)
 
 - **NoSQL (MongoDB): implemented in M6.3 (ADR-0028).** Request values that are *objects*
