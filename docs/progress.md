@@ -4,9 +4,9 @@ Source of truth for where the build is. Updated after every task. After a contex
 re-read `CLAUDE.md`, this file and the current milestone in `docs/12-roadmap.md`.
 
 ## Status
-- **Current milestone:** M7 — Later (M6 report: `docs/reports/M6.md`)
-- **In progress:** final
-- **Next:** after final, see docs/12-roadmap.md
+- **Current milestone:** none — roadmap M0–M7 built; final report `docs/reports/FINAL.md`
+- **In progress:** —
+- **Next:** go-live checklist in the final report (needs your accounts)
 - **Blocked / pending external (need real accounts, never called while building):**
   M0.3 green on main (GitHub remote) · M2.5 npm publish · M3.6 hallway test · M3.8 deploy ·
   M4.3/M4.7/M4.8 live agent session, PR on a test repo, full loop on staging · M4.9 live
