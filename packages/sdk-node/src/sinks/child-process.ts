@@ -100,3 +100,11 @@ export const childProcessPatch: CorePatch = {
     wrapMethod(target, "spawnSync", (o) => wrapSink(spec("spawnSync", shellOptionOp, false), o));
   },
 };
+
+/** @internal Spec factories, exported for the wrapper fuzz harness (fuzz/). */
+export const childProcessSinkSpecs = {
+  exec: () => spec("exec", commandOp, true),
+  execSync: () => spec("execSync", commandOp, false),
+  execFile: () => spec("execFile", shellOptionOp, true),
+  spawn: () => spec("spawn", shellOptionOp, false),
+};

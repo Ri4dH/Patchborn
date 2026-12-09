@@ -5,8 +5,8 @@ re-read `CLAUDE.md`, this file and the current milestone in `docs/12-roadmap.md`
 
 ## Status
 - **Current milestone:** M7 — Later (M6 report: `docs/reports/M6.md`)
-- **In progress:** M7
-- **Next:** after M7, see docs/12-roadmap.md
+- **In progress:** final
+- **Next:** after final, see docs/12-roadmap.md
 - **Blocked / pending external (need real accounts, never called while building):**
   M0.3 green on main (GitHub remote) · M2.5 npm publish · M3.6 hallway test · M3.8 deploy ·
   M4.3/M4.7/M4.8 live agent session, PR on a test repo, full loop on staging · M4.9 live
@@ -64,7 +64,8 @@ re-read `CLAUDE.md`, this file and the current milestone in `docs/12-roadmap.md`
 | M6.3 | 1bb384e | nosql_injection detector (operator objects by reference/canonical JSON, $where text), mongodb Collection sink (Mongoose covered), 32 attack/100+ benign vectors + properties, real mongod integration incl. fail-open; tolerant mode records; config signature over raw config; ADR-0028 |
 | M6.4 | e5d952f | prompt_injection detector, monitor-only by construction (SDK clamp, settings refuse block, UI); hooks Anthropic Messages/Beta + OpenAI chat/responses; 33 attacks/120 benign + properties; real client libraries vs local mock; playbook; cloud classifier deferred; ADR-0029 |
 | M6.5 | 244185d | argv op for execFile/spawn without shell; ARG_INJECTION (shell_injection) when request values become options or the program; MONITOR_ONLY_REASONS clamp; 33 attacks/108 benign + running-SDK test; ADR-0030 |
-| M6.6 | (this commit) | Slack app: OAuth install (Team, token AES-GCM at rest), account linking with signed tokens, signed interactivity (ignore / retry fix through shared incident actions, consent enforced), Block Kit messages from the worker; dashboard card + link page; ADR-0031 |
+| M6.6 | 2644c25 | Slack app: OAuth install (Team, token AES-GCM at rest), account linking with signed tokens, signed interactivity (ignore / retry fix through shared incident actions, consent enforced), Block Kit messages from the worker; dashboard card + link page; ADR-0031 |
+| M7 | (this commit) | scope decided in ADR-0032: deterministic Docker verification runner (VERIFY_RUNNER=docker, real container test) + wrapper fuzz harness (launch criterion; 30 s in CI, 24 h command); self_hosted env, Python SDK, GitLab, SOC 2 deferred with reasons |
 
 ## Reports
 - [M0](reports/M0.md)

@@ -64,12 +64,15 @@ export function blockResult(
   throw err;
 }
 
+/** Symbol under which a sink wrapper exposes its spec (fuzz harness). */
+export const SINK_SPEC = Symbol("sinkSpec");
+
 /**
  * Wraps a sink with the fail-open pattern: any internal error → the original runs with
  * identical arguments and `internalErrors` is incremented.
  */
 export function wrapSink(spec: SinkSpec, original: AnyFunction): AnyFunction {
-  return function patchbornSink(this: unknown, ...args: unknown[]): unknown {
+  const wrapped = function patchbornSink(this: unknown, ...args: unknown[]): unknown {
     const state = getState();
     let agent: Agent | null = null;
     let decision: Decision = ALLOW;
@@ -114,4 +117,7 @@ export function wrapSink(spec: SinkSpec, original: AnyFunction): AnyFunction {
     }
     return original.apply(this, args);
   };
+  // introspection for the wrapper fuzz harness (fuzz/); not enumerable
+  Object.defineProperty(wrapped, SINK_SPEC, { value: spec });
+  return wrapped;
 }

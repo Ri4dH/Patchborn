@@ -87,3 +87,6 @@ export const fsPatch: CorePatch = {
     }
   },
 };
+
+/** @internal Spec factory, exported for the wrapper fuzz harness (fuzz/). */
+export const fsSinkSpec = spec;

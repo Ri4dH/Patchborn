@@ -62,6 +62,10 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
+      # launch criterion: wrapper fuzzing (30 s per run here; the 24 h run is manual)
+      - run: pnpm --filter @patchborn/node fuzz
+        env:
+          FUZZ_SECONDS: "30"
 
   integration:
     needs: [unit]

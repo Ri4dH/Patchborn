@@ -54,6 +54,7 @@
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "test:integration": "vitest run -c vitest.integration.config.ts",
+    "fuzz": "vitest run -c vitest.fuzz.config.ts",
     "bench": "vitest run -c vitest.bench.config.ts",
     "pack:verify": "node ../../scripts/verify-sdk-pack.mjs"
   },

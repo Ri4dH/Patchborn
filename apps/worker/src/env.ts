@@ -20,6 +20,12 @@ export const WorkerEnvSchema = z.object({
   SLACK_CLIENT_SECRET: z.string().optional(),
   /** Development only: allow self-attack targets on loopback/private addresses. */
   SELF_ATTACK_ALLOW_INTERNAL_TARGETS: z.enum(["true", "false"]).default("false"),
+  /**
+   * Where verification runs (ADR-0032): "agent" = verifier session on Managed Agents,
+   * "docker" = the same verify.sh in a local locked-down container (needs Docker).
+   */
+  VERIFY_RUNNER: z.enum(["agent", "docker"]).default("agent"),
+  VERIFY_IMAGE: z.string().default("node:24-bookworm"),
   /** Wall-clock cap per agent session, minutes. */
   FIX_SESSION_TIMEOUT_MIN: z.coerce.number().int().min(5).max(180).default(60),
   NODE_ENV: z.string().default("development"),

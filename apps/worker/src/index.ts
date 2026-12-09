@@ -5,6 +5,7 @@ export * from "./fix/bundle/index.js";
 export * from "./fix/config.js";
 export * from "./fix/context.js";
 export * from "./fix/diff.js";
+export * from "./fix/docker-verifier.js";
 export * from "./fix/fake-runner.js";
 export * from "./fix/managed-agents-runner.js";
 export * from "./fix/pipeline.js";

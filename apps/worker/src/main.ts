@@ -8,6 +8,7 @@ import { HttpSlackApi } from "@patchborn/slack";
 import { consoleLog, type WorkerDeps } from "./deps.js";
 import { loadWorkerEnv } from "./env.js";
 import { loadFixAgentConfig } from "./fix/config.js";
+import { DockerVerifier, HybridRunner } from "./fix/docker-verifier.js";
 import { ManagedAgentsRunner } from "./fix/managed-agents-runner.js";
 import { DbFixQuota } from "./fix/quota.js";
 import { HANDLERS, runJob } from "./handlers.js";
@@ -59,7 +60,13 @@ if (github) deps.github = github;
 const fixConfig = loadFixAgentConfig(process.env);
 if (fixConfig && github) {
   deps.fix = {
-    runner: new ManagedAgentsRunner(new Anthropic(), fixConfig),
+    runner:
+      env.VERIFY_RUNNER === "docker"
+        ? new HybridRunner(
+            new ManagedAgentsRunner(new Anthropic(), fixConfig),
+            new DockerVerifier({ image: env.VERIFY_IMAGE }),
+          )
+        : new ManagedAgentsRunner(new Anthropic(), fixConfig),
     github,
     config: fixConfig,
     quota: new DbFixQuota(db, () => new Date()),
