@@ -9,7 +9,7 @@
   "input": {
     "source": "query",
     "path": "url",
-    "snippet": "http://localhost:9000/admin"
+    "snippet": "http://localhost:1/admin"
   },
   "adversarial": null,
   "appFrame": {
@@ -18,5 +18,5 @@
     "column": 16,
     "function": "GET"
   },
-  "operationSnippet": "GET http://localhost:9000/admin"
+  "operationSnippet": "GET http://localhost:1/admin"
 }

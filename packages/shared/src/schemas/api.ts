@@ -5,6 +5,7 @@ export const API_ERROR_CODES = [
   "forbidden",
   "not_found",
   "version_conflict",
+  "state_conflict",
   "payload_too_large",
   "validation_failed",
   "rate_limited",

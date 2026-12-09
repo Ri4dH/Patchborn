@@ -1,7 +1,16 @@
 import { createHmac } from "node:crypto";
-import { appendEvents, getApp, getIncident, schema, withOrg, withSystem } from "@patchborn/db";
+import {
+  appendEvents,
+  getApp,
+  getIncident,
+  linkRepository,
+  schema,
+  setOnboardingPr,
+  withOrg,
+  withSystem,
+} from "@patchborn/db";
 import { FakeGitHubApp } from "@patchborn/github";
-import { InMemoryJobQueue } from "@patchborn/jobs";
+import { InMemoryJobQueue, QUEUES } from "@patchborn/jobs";
 import type { FastifyInstance } from "fastify";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildApi } from "../src/app.js";
@@ -18,6 +27,7 @@ let app: FastifyInstance;
 let A: Tenant;
 let B: Tenant;
 const gh = new FakeGitHubApp();
+const jobs = new InMemoryJobQueue();
 const sessionsByHeader: Record<string, { userId: string; email: string; sessionCreatedAt: Date }> =
   {};
 const fake: SessionResolver = {
@@ -57,7 +67,7 @@ beforeAll(async () => {
   gh.userInstallations.set("gho_user_a", [42, 43]);
   ({ app } = buildApi({
     db: t.db,
-    jobs: new InMemoryJobQueue(),
+    jobs,
     signer: LocalKeySigner.fromPem("k1", generateSigningKey().privatePem),
     env: { ipSaltSecret: "salt" },
     dashboard: { sessions: fake, origin: ORIGIN },
@@ -253,5 +263,45 @@ describe("GitHub webhooks (M4.1)", () => {
     await delivery("installation", { action: "deleted", installation: { id: 42 } }, "d-4");
     const row = await withOrg(t.db, A, (tx) => getApp(tx, A.appId));
     expect(row).toMatchObject({ githubInstallationId: null, repoFullName: null });
+  });
+});
+
+describe("Install it for me (M5.1)", () => {
+  const post = (sess: string, appId: string) =>
+    app.inject({
+      method: "POST",
+      url: `/api/apps/${appId}/onboarding-pr`,
+      headers: as(sess),
+      payload: {},
+    });
+
+  it("needs a connected repository", async () => {
+    const res = await post("b", B.appId);
+    expect(res.statusCode).toBe(409);
+    expect(res.json()).toMatchObject({ error: { code: "state_conflict" } });
+  });
+
+  it("queues the onboarding job once, then returns the opened PR", async () => {
+    await withOrg(t.db, A, (tx) =>
+      linkRepository(tx, A.appId, {
+        installationId: 42,
+        fullName: "acme/shop",
+        defaultBranch: "main",
+      }),
+    );
+    expect((await post("a", A.appId)).statusCode).toBe(202);
+    expect(jobs.take(QUEUES.onboardingPr)).toEqual([
+      { orgId: A.orgId, appId: A.appId, userId: A.userId },
+    ]);
+    await withOrg(t.db, A, (tx) =>
+      setOnboardingPr(tx, A.appId, "https://github.com/acme/shop/pull/9"),
+    );
+    const again = await post("a", A.appId);
+    expect(again.json()).toEqual({ queued: false, url: "https://github.com/acme/shop/pull/9" });
+    expect(jobs.take(QUEUES.onboardingPr)).toEqual([]);
+  });
+
+  it("other orgs cannot trigger it", async () => {
+    expect((await post("b", A.appId)).statusCode).toBe(404);
   });
 });

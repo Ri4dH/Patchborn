@@ -4,6 +4,7 @@ export interface AppDto {
   name: string;
   framework: string | null;
   repoFullName: string | null;
+  onboardingPrUrl: string | null;
   createdAt: string;
 }
 export interface EnvironmentDto {

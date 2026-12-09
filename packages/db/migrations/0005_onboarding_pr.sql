@@ -1,0 +1,1 @@
+ALTER TABLE "apps" ADD COLUMN "onboarding_pr_url" text;

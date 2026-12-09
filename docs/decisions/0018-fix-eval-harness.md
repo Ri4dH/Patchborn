@@ -38,3 +38,12 @@ which are not available while building.
   a construct from a planted comment into live code and the net count stayed at zero.
 - Live results (true-fix rate vs the 60% target) are pending credentials. The M4 report says
   so explicitly.
+
+## Amendment: inert payloads
+Graders and the repos' own suites, including agent-written replay tests, run on the grading
+machine against code that may still be vulnerable. So every recorded payload must be inert
+when executed. Shell payloads only run commands like `id`. SSRF payloads target
+`127.0.0.1:1` / `localhost:1` (refused at once), never cloud metadata or private ranges. A
+dataset test enforces this. The first version used `curl … | sh` and `169.254.169.254`. A
+grading run against an unfixed case hung on curl for 150 s and, on a cloud CI runner, would
+have requested the real metadata service.

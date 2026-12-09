@@ -185,6 +185,11 @@ export async function touchSdkToken(tx: Tx, tokenId: string): Promise<void> {
 }
 
 /** Links a GitHub repository (via the App installation) to an app (docs/06 install flow). */
+/** Records the onboarding PR of an app (M5.1). */
+export async function setOnboardingPr(tx: Tx, appId: string, url: string): Promise<void> {
+  await tx.update(apps).set({ onboardingPrUrl: url }).where(eq(apps.id, appId));
+}
+
 export async function linkRepository(
   tx: Tx,
   appId: string,

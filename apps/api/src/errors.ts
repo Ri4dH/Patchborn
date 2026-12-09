@@ -8,6 +8,7 @@ const STATUS: Record<ApiErrorCode, number> = {
   forbidden: 403,
   not_found: 404,
   version_conflict: 409,
+  state_conflict: 409,
   payload_too_large: 413,
   validation_failed: 422,
   rate_limited: 429,

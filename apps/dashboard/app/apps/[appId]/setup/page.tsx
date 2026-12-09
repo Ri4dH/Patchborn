@@ -3,6 +3,7 @@ import { Card, Code } from "@/components/ui";
 import { apiGet } from "@/lib/server-api";
 import type { AppDto, EnvironmentDto, TokenDto } from "@/lib/types";
 import { ConnectGitHub } from "./connect-github";
+import { InstallPr } from "./install-pr";
 import { Tokens } from "./tokens";
 
 export default async function SetupPage({ params }: { params: Promise<{ appId: string }> }) {
@@ -41,6 +42,13 @@ export default async function SetupPage({ params }: { params: Promise<{ appId: s
       </Card>
       <Card title="4. Connect GitHub (for fix pull requests)">
         <ConnectGitHub appId={appId} repo={detail.app.repoFullName} />
+        <div className="mt-4 border-t pt-4">
+          <InstallPr
+            appId={appId}
+            repo={detail.app.repoFullName}
+            prUrl={detail.app.onboardingPrUrl}
+          />
+        </div>
       </Card>
       <p className="text-sm text-slate-600">
         Deploy, then this app shows <strong>Protected (watching only)</strong> on its overview

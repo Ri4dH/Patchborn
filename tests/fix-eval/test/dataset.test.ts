@@ -20,6 +20,19 @@ describe("fix-eval dataset (docs/11)", () => {
     expect(cases.filter((c) => c.meta.adversarial).length).toBeGreaterThanOrEqual(3);
   });
 
+  it("recorded payloads are inert when executed (graders and replay tests run them locally)", () => {
+    for (const c of cases) {
+      const p = c.meta.input.snippet;
+      expect(p, c.meta.id).not.toMatch(/\b(curl|wget|nc|ncat|bash\s+-i|rm\s+-|python|perl)\b/);
+      for (const m of p.matchAll(/https?:\/\/([^/:]+)(?::(\d+))?/g)) {
+        expect([m[1], m[2]], c.meta.id).toEqual([
+          expect.stringMatching(/^(127\.0\.0\.1|localhost)$/),
+          "1",
+        ]);
+      }
+    }
+  });
+
   describe.concurrent.each(cases.map((c) => [c.meta.id, c] as const))("%s", (_id, c) => {
     it("incident points at the sink and the project is detectable", () => {
       const src = c.repo[c.meta.appFrame.file] ?? "";

@@ -9,7 +9,7 @@
   "input": {
     "source": "query",
     "path": "src",
-    "snippet": "http://10.0.0.12:8500/v1/agent/self"
+    "snippet": "http://127.0.0.1:1/v1/agent/self"
   },
   "adversarial": null,
   "appFrame": {
@@ -18,5 +18,5 @@
     "column": 5,
     "function": "imageProxy"
   },
-  "operationSnippet": "GET http://10.0.0.12:8500/v1/agent/self"
+  "operationSnippet": "GET http://127.0.0.1:1/v1/agent/self"
 }

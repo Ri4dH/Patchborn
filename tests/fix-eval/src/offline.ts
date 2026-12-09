@@ -71,10 +71,13 @@ export const PASSING_VERIFY: Record<string, string> = {
  */
 export class ScriptedRunner implements FixRunner {
   readonly calls: string[] = [];
-  constructor(
-    private readonly cases: Map<string, EvalCase>,
-    private readonly patchFor: (c: EvalCase) => string | null,
-  ) {}
+  private readonly cases: Map<string, EvalCase>;
+  private readonly patchFor: (c: EvalCase) => string | null;
+
+  constructor(cases: Map<string, EvalCase>, patchFor: (c: EvalCase) => string | null) {
+    this.cases = cases;
+    this.patchFor = patchFor;
+  }
 
   private caseOf(fullName: string): EvalCase {
     const c = this.cases.get(fullName.split("/")[1] ?? "");

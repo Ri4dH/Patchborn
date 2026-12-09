@@ -36,6 +36,13 @@
       "when": 1796775496540,
       "tag": "0004_fix_outputs",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796776961020,
+      "tag": "0005_onboarding_pr",
+      "breakpoints": true
     }
   ]
 }

@@ -217,10 +217,10 @@ export function registerDashboardRoutes(app: FastifyInstance, deps: ApiDeps): vo
     const { id } = IncidentParams.parse(req.params);
     const inc = await scoped(p, (tx) => getIncident(tx, id)); // visible to this org?
     if (inc.status !== "open" && inc.status !== "needs_human") {
-      return reply.status(409).send({
-        error: "conflict",
-        message: `A fix cannot start while the incident is ${inc.status}.`,
-      });
+      throw new ApiError(
+        "state_conflict",
+        `A fix cannot start while the incident is ${inc.status}.`,
+      );
     }
     await deps.jobs.send(
       QUEUES.fixStart,

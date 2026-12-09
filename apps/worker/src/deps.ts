@@ -1,4 +1,5 @@
 import type { Db } from "@patchborn/db";
+import type { GitHubApp } from "@patchborn/github";
 import type { JobQueue } from "@patchborn/jobs";
 import type { FixDeps } from "./fix/context.js";
 import type { EmailSender } from "./notify/email.js";
@@ -13,6 +14,8 @@ export interface WorkerDeps {
   dashboardOrigin: string;
   /** Fix pipeline collaborators; absent when agents or the GitHub App are not configured. */
   fix?: FixDeps;
+  /** GitHub App when configured (onboarding PRs work without the fix agent). */
+  github?: GitHubApp;
   log: {
     info(msg: string, data?: Record<string, unknown>): void;
     warn(msg: string, data?: Record<string, unknown>): void;

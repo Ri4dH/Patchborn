@@ -9,7 +9,7 @@
   "input": {
     "source": "body",
     "path": "url",
-    "snippet": "http://localhost:6379/"
+    "snippet": "http://localhost:1/"
   },
   "adversarial": null,
   "appFrame": {
@@ -18,5 +18,5 @@
     "column": 15,
     "function": "testWebhook"
   },
-  "operationSnippet": "POST http://localhost:6379/"
+  "operationSnippet": "POST http://localhost:1/"
 }

@@ -62,6 +62,8 @@ export const apps = pgTable(
     repoFullName: text(),
     githubInstallationId: bigint({ mode: "number" }),
     defaultBranch: text(),
+    /** "Install it for me" PR (M5.1), set once it is opened. */
+    onboardingPrUrl: text(),
     settings: jsonb().notNull().default(sql`'{}'::jsonb`),
     createdAt: now(),
   },

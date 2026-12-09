@@ -8,6 +8,7 @@ import {
   withSystem,
 } from "@patchborn/db";
 import { type GitHubApp, verifyWebhookSignature, WebhookPayloads } from "@patchborn/github";
+import { QUEUES } from "@patchborn/jobs";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import type { ApiDeps } from "../app.js";
@@ -54,6 +55,26 @@ export function registerGitHubRoutes(app: FastifyInstance, deps: ApiDeps): void 
     return {
       url: `https://github.com/apps/${gh.slug}/installations/new?state=${encodeURIComponent(state)}`,
     };
+  });
+
+  /** "Install it for me" (docs/02 F1, M5.1): queue the onboarding PR for the connected repo. */
+  app.post("/api/apps/:appId/onboarding-pr", async (req, reply) => {
+    const p = await principal(req);
+    requireAdmin(p);
+    const { appId } = z.object({ appId: z.string().min(1).max(64) }).parse(req.params);
+    const row = await withOrg(deps.db, { orgId: p.orgId, userId: p.userId }, (tx) =>
+      getApp(tx, appId),
+    );
+    if (!row.repoFullName)
+      throw new ApiError("state_conflict", "Connect a GitHub repository first.");
+    if (row.onboardingPrUrl)
+      return reply.status(200).send({ queued: false, url: row.onboardingPrUrl });
+    await deps.jobs.send(
+      QUEUES.onboardingPr,
+      { orgId: p.orgId, appId, userId: p.userId },
+      { singletonKey: appId },
+    );
+    return reply.status(202).send({ queued: true });
   });
 
   /**

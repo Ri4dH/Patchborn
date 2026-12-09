@@ -27,15 +27,20 @@ const deps: WorkerDeps = {
   dashboardOrigin: env.DASHBOARD_ORIGIN,
 };
 
-// fix pipeline: only when agents are applied (ant apply) and a GitHub App is configured
+// GitHub App (onboarding and fix PRs); the fix pipeline also needs the agents (ant apply)
+const github =
+  env.GITHUB_APP_ID && env.GITHUB_APP_PRIVATE_KEY
+    ? new OctokitGitHubApp({
+        appId: env.GITHUB_APP_ID,
+        privateKey: env.GITHUB_APP_PRIVATE_KEY.replace(/\\n/g, "\n"),
+      })
+    : undefined;
+if (github) deps.github = github;
 const fixConfig = loadFixAgentConfig(process.env);
-if (fixConfig && env.GITHUB_APP_ID && env.GITHUB_APP_PRIVATE_KEY) {
+if (fixConfig && github) {
   deps.fix = {
     runner: new ManagedAgentsRunner(new Anthropic(), fixConfig),
-    github: new OctokitGitHubApp({
-      appId: env.GITHUB_APP_ID,
-      privateKey: env.GITHUB_APP_PRIVATE_KEY.replace(/\\n/g, "\n"),
-    }),
+    github,
     config: fixConfig,
     quota: unlimitedQuota,
     sessionTimeoutMs: env.FIX_SESSION_TIMEOUT_MIN * 60_000,
