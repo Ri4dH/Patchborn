@@ -44,6 +44,14 @@ export interface AttemptMetrics {
   verifyDurationMs: number;
 }
 
+/** What the agent produced, kept as fix outputs for the needs_human suggestion (docs/07). */
+export interface AttemptOutputs {
+  report: FixReport | null;
+  patch: string | null;
+  /** How far the patch got: produced → validated → verified. */
+  stage: "produced" | "validated" | "verified" | null;
+}
+
 export type AttemptOutcome = (
   | {
       ok: true;
@@ -56,7 +64,7 @@ export type AttemptOutcome = (
       verdict: VerifyResult;
     }
   | { ok: false; reason: FailureReason; detail: string; check?: string; patch?: string | null }
-) & { metrics: AttemptMetrics };
+) & { metrics: AttemptMetrics; outputs: AttemptOutputs };
 
 /**
  * One fix attempt, steps 2–9 of docs/07 §Pipeline: target SHA → bundle → read-only token →
@@ -75,11 +83,12 @@ export async function runFixAttempt(
     fixDurationMs: 0,
     verifyDurationMs: 0,
   };
+  const outputs: AttemptOutputs = { report: null, patch: null, stage: null };
   const failed = (
     reason: FailureReason,
     detail: string,
     extra: { check?: string; patch?: string | null } = {},
-  ) => ({ ok: false as const, reason, detail, ...extra, metrics });
+  ) => ({ ok: false as const, reason, detail, ...extra, metrics, outputs });
   const { incident, repo } = a;
   const sha =
     a.targetSha ??
@@ -144,6 +153,9 @@ export async function runFixAttempt(
     return failed("agent_error", run.detail || `session ${run.status}`);
 
   const report = FixReport.safeParse(run.report ? safeJson(run.report) : null);
+  outputs.report = report.success ? report.data : null;
+  outputs.patch = run.patch && run.patch.length <= 512 * 1024 ? run.patch : null;
+  outputs.stage = outputs.patch ? "produced" : null;
   if (report.success && report.data.status === "cannot_fix")
     return failed("cannot_fix", report.data.summary);
   const reject = async (check: string, detail: string) => {
@@ -161,6 +173,7 @@ export async function runFixAttempt(
     readOriginal: read,
   });
   if (!valid.ok) return reject(valid.check, valid.detail);
+  outputs.stage = "validated";
   await emit([
     {
       type: "FixPatchProduced",
@@ -208,6 +221,7 @@ export async function runFixAttempt(
     await emit([{ type: "FixVerificationFailed", payload: { detail: verdict.reason } }]);
     return failed("verification_failed", verdict.reason, { patch: run.patch });
   }
+  outputs.stage = "verified";
   await emit([
     {
       type: "FixVerified",
@@ -228,6 +242,7 @@ export async function runFixAttempt(
     report: report.data,
     verdict,
     metrics,
+    outputs,
   };
 }
 

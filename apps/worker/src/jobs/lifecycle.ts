@@ -1,6 +1,7 @@
 import {
   appendEvents,
   countDetectionsSince,
+  deleteExpiredFixOutputs,
   findVirtualPatch,
   getApp,
   getAppSettings,
@@ -126,7 +127,7 @@ export const AGENT_SESSION_RETENTION_DAYS = 7;
  */
 export async function handleRetention(
   deps: WorkerDeps,
-): Promise<{ detections: number; sessions: number }> {
+): Promise<{ detections: number; sessions: number; fixOutputs: number }> {
   await withSystem(deps.db, (tx) => system.ensureDetectionPartitions(tx, 3));
   let detections = 0;
   for (const orgId of await withSystem(deps.db, (tx) => system.listOrgIds(tx))) {
@@ -154,5 +155,6 @@ export async function handleRetention(
       }
     }
   }
-  return { detections, sessions };
+  const fixOutputs = await withSystem(deps.db, (tx) => deleteExpiredFixOutputs(tx, deps.now()));
+  return { detections, sessions, fixOutputs };
 }

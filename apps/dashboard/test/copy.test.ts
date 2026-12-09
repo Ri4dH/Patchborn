@@ -1,6 +1,14 @@
 import { DETECTOR_IDS, INCIDENT_STATUSES } from "@patchborn/shared";
 import { describe, expect, it } from "vitest";
-import { DETECTOR_COPY, eventCopy, modeLabel, STATUS_COPY, timeAgo } from "../lib/copy";
+import {
+  canStartFix,
+  DETECTOR_COPY,
+  eventCopy,
+  failureCopy,
+  modeLabel,
+  STATUS_COPY,
+  timeAgo,
+} from "../lib/copy";
 
 describe("dashboard copy (docs/02 §Copy guidelines)", () => {
   it("has plain language for every detector and status", () => {
@@ -15,5 +23,23 @@ describe("dashboard copy (docs/02 §Copy guidelines)", () => {
     expect(timeAgo("2026-12-08T11:59:30Z", now)).toBe("just now");
     expect(timeAgo("2026-12-08T11:57:00Z", now)).toBe("3 minutes ago");
     expect(timeAgo("2026-12-07T12:00:00Z", now)).toBe("1 day ago");
+  });
+
+  it("explains every fix failure reason and when a fix can be started (M4.10)", () => {
+    for (const r of [
+      "patch_rejected",
+      "verification_failed",
+      "agent_refused",
+      "agent_error",
+      "budget_exceeded",
+      "cannot_fix",
+      "quota_exceeded",
+    ]) {
+      expect(failureCopy(r)).not.toBe(failureCopy(null));
+    }
+    expect(canStartFix("needs_human")).toBe(true);
+    expect(canStartFix("open")).toBe(true);
+    expect(canStartFix("fixing")).toBe(false);
+    expect(canStartFix("fix_proposed")).toBe(false);
   });
 });

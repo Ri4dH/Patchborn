@@ -9,6 +9,7 @@ import {
   listIncidentDetections,
   listInstances,
   type NewDomainEvent,
+  saveFixOutputs,
   streamVersion,
   withOrg,
 } from "@patchborn/db";
@@ -124,6 +125,18 @@ export async function handleFixStart(
 
   try {
     const r = await runFixAttempt(fix, p, fixEvents);
+    if (r.outputs.report || r.outputs.patch) {
+      await withOrg(deps.db, scope, (tx) =>
+        saveFixOutputs(tx, {
+          fixAttemptId,
+          orgId: job.orgId,
+          incidentId: incident.id,
+          report: r.outputs.report,
+          patch: r.outputs.patch,
+          patchStage: r.outputs.stage,
+        }),
+      );
+    }
     if (!r.ok) return fail(deps, job, fixAttemptId, attemptNo, r.reason, r.detail);
     const sampleInput = (p.sample?.input ?? {}) as {
       source?: string;

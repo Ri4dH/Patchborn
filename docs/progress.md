@@ -5,8 +5,8 @@ re-read `CLAUDE.md`, this file and the current milestone in `docs/12-roadmap.md`
 
 ## Status
 - **Current milestone:** M4 — Fix agent
-- **In progress:** M4.10
-- **Next:** after M4.10, see docs/12-roadmap.md
+- **In progress:** M5.1
+- **Next:** after M5.1, see docs/12-roadmap.md
 - **Blocked / pending external:** M0.3 "green on main" pending a GitHub remote (runs
   locally via `pnpm ci:local`).
 
@@ -48,7 +48,8 @@ re-read `CLAUDE.md`, this file and the current milestone in `docs/12-roadmap.md`
 | M4.6 | 243e9cf | verdict logic (codes cross-checked with logs, baseline subset rule, per-runner failing-test parsing); verify.sh executed for real on a temp repo |
 | M4.7 | a962ab5 | PR creation (head or deployed-SHA fallback, 7-section body, labels, sanitized agent text, no merge) + fix.start pipeline steps 1-10 with domain events; happy-path integration test |
 | M4.8 | 9eff9de | fix.verify-deploy via compare API, quiet-check resolves + lifts virtual patch, regression reopens, retention deletes agent sessions after 7 days; full loop e2e locally (staging run pending real accounts) |
-| M4.9 | (this commit) | eval harness on the production attempt code (runFixAttempt), 20-case dataset with hidden graders + reference fixes, metrics + gate, live CLI + repo push script; found and fixed a comment-swap validation bypass; live true-fix rate pending credentials; ADR-0018 |
+| M4.9 | 904b532 | eval harness on the production attempt code (runFixAttempt), 20-case dataset with hidden graders + reference fixes, metrics + gate, live CLI + repo push script; found and fixed a comment-swap validation bypass; live true-fix rate pending credentials; ADR-0018 |
+| M4.10 | (this commit) | every failure path tested with the fake runner (rejection→retry with reason→needs_human, refusal, budget, crash, verifier error, cannot_fix, bad report, quota, timeout, manual retries, paused); fix_outputs (30 d) + suggestion API + needs_human dashboard card; ADR-0019 |
 
 ## Reports
 - [M0](reports/M0.md)

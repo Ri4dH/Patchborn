@@ -333,6 +333,15 @@ describe("incident actions", () => {
       timeline: { type: string; actor: string }[];
     };
     expect(detail.incident).toMatchObject({ status: "ignored", ignoredReason: "load test" });
+    expect((detail as unknown as { suggestion: unknown }).suggestion).toBeNull();
+    // an ignored incident cannot start a fix (M4.10)
+    const late = await app.inject({
+      method: "POST",
+      url: `/api/incidents/${incId}/fix`,
+      headers: as(cookie),
+      payload: {},
+    });
+    expect(late.statusCode).toBe(409);
     expect(detail.virtualPatch.status).toBe("lifted");
     expect(detail.timeline.map((e) => e.type)).toEqual([
       "IncidentOpened",

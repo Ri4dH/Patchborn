@@ -3,6 +3,7 @@ import {
   createApp,
   createSdkToken,
   findVirtualPatch,
+  fixSuggestion,
   getApp,
   getAppSettings,
   getIncident,
@@ -176,6 +177,8 @@ export function registerDashboardRoutes(app: FastifyInstance, deps: ApiDeps): vo
         timeline: await incidentTimeline(tx, id),
         detections: await listIncidentDetections(tx, id, 20),
         fixAttempts: await listFixAttempts(tx, id),
+        // the agent's notes and best rejected patch when it could not finish (docs/07)
+        suggestion: incident.status === "needs_human" ? await fixSuggestion(tx, id) : null,
       };
     });
   });
@@ -212,8 +215,18 @@ export function registerDashboardRoutes(app: FastifyInstance, deps: ApiDeps): vo
   app.post("/api/incidents/:id/fix", async (req, reply) => {
     const p = await auth(req);
     const { id } = IncidentParams.parse(req.params);
-    await scoped(p, (tx) => getIncident(tx, id)); // visible to this org?
-    await deps.jobs.send(QUEUES.fixStart, { orgId: p.orgId, incidentId: id, manual: true });
+    const inc = await scoped(p, (tx) => getIncident(tx, id)); // visible to this org?
+    if (inc.status !== "open" && inc.status !== "needs_human") {
+      return reply.status(409).send({
+        error: "conflict",
+        message: `A fix cannot start while the incident is ${inc.status}.`,
+      });
+    }
+    await deps.jobs.send(
+      QUEUES.fixStart,
+      { orgId: p.orgId, incidentId: id, manual: true },
+      { singletonKey: id },
+    );
     return reply.status(202).send({ queued: true });
   });
 

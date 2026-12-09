@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui";
 import { mutate } from "@/lib/client-api";
+import { canStartFix } from "@/lib/copy";
 
 export function Actions({
   incidentId,
@@ -28,11 +29,11 @@ export function Actions({
   const done = status === "resolved" || status === "ignored";
   return (
     <div className="flex flex-wrap items-center gap-3">
-      {!done ? (
+      {canStartFix(status) ? (
         <Button
           onClick={() => void run(() => mutate(`/api/incidents/${incidentId}/fix`, "POST", {}))}
         >
-          Try a fix
+          {status === "needs_human" ? "Try the fix again" : "Try a fix"}
         </Button>
       ) : null}
       {!done ? (

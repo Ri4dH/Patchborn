@@ -95,3 +95,25 @@ export const deletedAgentSessions = pgTable("deleted_agent_sessions", {
   sessionId: text().primaryKey(),
   deletedAt: ts().notNull().defaultNow(),
 });
+
+/**
+ * Fix outputs of an attempt (docs/09 data inventory: "Fix outputs (patch, logs)", 30 days):
+ * the agent's report.json and its patch, shown as a suggestion when an incident needs a
+ * human. Kept in Postgres instead of object storage (ADR-0019). Tenant table with RLS.
+ */
+export const fixOutputs = pgTable(
+  "fix_outputs",
+  {
+    fixAttemptId: text().primaryKey(),
+    orgId: text().notNull(),
+    incidentId: text().notNull(),
+    /** Validated report.json, or null when the agent produced none/invalid. */
+    report: jsonb(),
+    /** The agent's patch (≤ 512 KB), or null. */
+    patch: text(),
+    /** Furthest stage the patch reached: produced | validated | verified. */
+    patchStage: text(),
+    createdAt: ts().notNull().defaultNow(),
+  },
+  (t) => [index().on(t.incidentId), index().on(t.createdAt)],
+);

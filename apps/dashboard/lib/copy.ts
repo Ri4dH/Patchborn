@@ -106,3 +106,24 @@ export function eventCopy(type: string): string {
   };
   return map[type] ?? type;
 }
+
+/** Why a fix attempt failed, in plain language (docs/02 §Copy guidelines). */
+export const FAILURE_COPY: Record<string, string> = {
+  patch_rejected: "The proposed change did not pass our safety checks, so we did not open a PR.",
+  verification_failed:
+    "The proposed fix did not pass verification (the replay test or your test suite).",
+  agent_refused: "The fix agent declined this task.",
+  agent_error: "The fix agent ran into an error.",
+  budget_exceeded: "The attempt hit its cost limit before finishing.",
+  cannot_fix: "The agent could not find a safe fix on its own.",
+  quota_exceeded: "Your plan's fix limit for this month is used up.",
+};
+
+export function failureCopy(reason: string | null): string {
+  return (reason && FAILURE_COPY[reason]) ?? "The attempt did not finish.";
+}
+
+/** A human can start a fix attempt from these statuses. */
+export function canStartFix(status: string): boolean {
+  return status === "open" || status === "needs_human";
+}

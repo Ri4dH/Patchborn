@@ -4,19 +4,15 @@ import { DETECTOR_COPY, eventCopy, SEVERITY_TONE, STATUS_COPY, timeAgo } from "@
 import { apiGet } from "@/lib/server-api";
 import type { DetectionDto, IncidentDto, TimelineEventDto } from "@/lib/types";
 import { Actions } from "./actions";
+import { type FixAttemptDto, NeedsHuman, type Suggestion } from "./needs-human";
 
 interface Detail {
   incident: IncidentDto;
   virtualPatch: { status: string } | null;
   timeline: TimelineEventDto[];
   detections: DetectionDto[];
-  fixAttempts: {
-    id: string;
-    attemptNo: number;
-    status: string;
-    failureReason: string | null;
-    prNumber: number | null;
-  }[];
+  fixAttempts: FixAttemptDto[];
+  suggestion: Suggestion | null;
 }
 
 export default async function IncidentPage({ params }: { params: Promise<{ id: string }> }) {
@@ -63,6 +59,9 @@ export default async function IncidentPage({ params }: { params: Promise<{ id: s
         status={i.status}
         virtualPatchActive={d.virtualPatch?.status === "active"}
       />
+      {i.status === "needs_human" ? (
+        <NeedsHuman suggestion={d.suggestion} attempts={d.fixAttempts} />
+      ) : null}
       <div className="grid gap-4 md:grid-cols-2">
         <Card title="Evidence">
           {sample ? (
