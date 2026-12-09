@@ -57,6 +57,15 @@ patchborn.status(): AgentStatus;               // mode, config version, counters
 - Express adapter (patched `express.Router` layer handling): records `req.route.path` +
   `req.baseUrl` on response `finish` for route discovery; nothing else is required because
   `req.query`, `req.body`, `req.params`, `req.cookies` are read lazily from the same `req`.
+- Fastify adapter (M6.1): no patching. The SDK subscribes to the `fastify.initialization`
+  diagnostics channel and adds an `onRequest` hook (params, query, route template from
+  `routeOptions.url`) and a `preValidation` hook (parsed body) to every instance. Fastify
+  4 and 5.
+- Next.js App Router (M6.1): context from the http server patch; bodies are recorded when
+  a handler resolves `Request.prototype.json/text/formData` inside a request context. On
+  platforms that expose a request context (`@next/request-context`, `@vercel/request-context`),
+  each detection is flushed under `waitUntil`. `mysql2` must be in `serverExternalPackages`
+  (Next bundles it otherwise; `pg` is external by default).
 - Inputs are extracted **only when a sink is hit** and memoized per request.
 
 ### Input extraction (`inputs/`)

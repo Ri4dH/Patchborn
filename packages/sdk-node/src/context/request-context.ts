@@ -16,6 +16,18 @@ export interface RequestContext {
   probeNonce: string | null;
   /** Fingerprints already reported for this request (one event per fingerprint). */
   reported: Set<string> | null;
+  /**
+   * Inputs from frameworks that keep them off the raw request (Fastify's `request.body`,
+   * App Router `request.json()`); null when the framework stores them on `req` (Express).
+   */
+  framework: FrameworkInputs | null;
+}
+
+/** Parsed inputs captured by framework adapters. */
+export interface FrameworkInputs {
+  query?: unknown;
+  body?: unknown;
+  params?: unknown;
 }
 
 /** Creates a context for an incoming request. */
@@ -33,5 +45,6 @@ export function createRequestContext(
     userIdHash: null,
     probeNonce: null,
     reported: null,
+    framework: null,
   };
 }

@@ -10,7 +10,15 @@ import { type AnyFunction, wrapMethod } from "../util/patch.js";
 function wrapEmit(agent: Agent, original: AnyFunction): AnyFunction {
   const { als } = getState();
   return function patchbornEmit(this: unknown, ...args: unknown[]): unknown {
-    if (args[0] !== "request" || !agent.enabled) return original.apply(this, args);
+    if (args[0] !== "request") return original.apply(this, args);
+    // only the SDK's own check is guarded: the app's handler must never run twice
+    let enabled = false;
+    try {
+      enabled = agent.enabled;
+    } catch (err) {
+      agent.internalError("http emit", err);
+    }
+    if (!enabled) return original.apply(this, args);
     let ctx: ReturnType<typeof createRequestContext>;
     try {
       ctx = createRequestContext(

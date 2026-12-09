@@ -1,5 +1,6 @@
 import type { IncomingMessage } from "node:http";
 import type { InputSource } from "@patchborn/shared";
+import type { FrameworkInputs } from "../context/request-context.js";
 import { requestUrl } from "../context/route.js";
 import type { UserInput } from "./types.js";
 
@@ -153,9 +154,20 @@ function read(req: FrameworkRequest, key: "query" | "body" | "params" | "cookies
  * Collects user-input string leaves from a request: query, body, params, cookies, selected
  * headers and URL path segments, with decoded variants. Bounded by {@link INPUT_LIMITS}.
  */
-export function extractInputs(req: IncomingMessage): UserInput[] {
+export function extractInputs(
+  req: IncomingMessage,
+  framework: FrameworkInputs | null = null,
+): UserInput[] {
   const c = new Collector();
-  const r = req as FrameworkRequest;
+  const raw = req as FrameworkRequest;
+  // framework adapters' parsed inputs win over fields on the raw request
+  const r: FrameworkRequest = framework
+    ? (Object.assign(Object.create(raw), {
+        ...(framework.query !== undefined ? { query: framework.query } : {}),
+        ...(framework.body !== undefined ? { body: framework.body } : {}),
+        ...(framework.params !== undefined ? { params: framework.params } : {}),
+      }) as FrameworkRequest)
+    : raw;
   const url = requestUrl(req);
   const q = url.indexOf("?");
   const pathPart = q === -1 ? url : url.slice(0, q);

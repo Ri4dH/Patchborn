@@ -7,7 +7,10 @@ import { netGuardPatch } from "./sinks/net-guard.js";
 import { outboundHttpPatch } from "./sinks/outbound-http.js";
 import { pgPatch, pgPoolPatch } from "./sinks/pg.js";
 import { expressPatch } from "./sources/express.js";
+import { fastifyPatch } from "./sources/fastify.js";
 import { httpServerPatch } from "./sources/http-server.js";
+import { nextPatch } from "./sources/next.js";
+import { webRequestPatch } from "./sources/web-request.js";
 
 /** A patch on a Node core module, applied at install time. */
 export interface CorePatch {
@@ -18,6 +21,8 @@ export interface CorePatch {
 /** Core module patches, applied in order before `syncBuiltinESMExports`. */
 export const CORE_PATCHES: readonly CorePatch[] = [
   httpServerPatch,
+  fastifyPatch,
+  webRequestPatch,
   childProcessPatch,
   fsPatch,
   outboundHttpPatch,
@@ -27,6 +32,7 @@ export const CORE_PATCHES: readonly CorePatch[] = [
 /** Library patches, applied when the library is first loaded (CJS or ESM). */
 export const LIBRARY_PATCHES: readonly LibraryPatch[] = [
   expressPatch,
+  nextPatch,
   pgPatch,
   pgPoolPatch,
   mysql2Patch,

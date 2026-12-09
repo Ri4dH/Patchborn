@@ -11,6 +11,7 @@ import { CORE_PATCHES, LIBRARY_PATCHES } from "./patches.js";
 import { LocalReporter } from "./reporter/local.js";
 import { Reporter } from "./reporter/reporter.js";
 import { HttpTransport } from "./reporter/transport.js";
+import { platformWaitUntil } from "./sources/next.js";
 import { getState } from "./state.js";
 import { SDK_VERSION } from "./version.js";
 
@@ -30,7 +31,12 @@ function connectCloud(agent: Agent, token: string): void {
     `${BRAND.npmScope}/node@${SDK_VERSION}`,
   );
   const reporter = new Reporter(agent, transport);
-  agent.onDetection((e) => reporter.enqueue(e));
+  agent.onDetection((e) => {
+    reporter.enqueue(e);
+    // serverless (Next.js / Vercel): keep the function alive until the event is sent
+    const waitUntil = platformWaitUntil();
+    if (waitUntil) waitUntil(reporter.flush());
+  });
   const poller = new ConfigPoller(
     agent,
     transport,

@@ -25,8 +25,9 @@ export const DOCS: DocPage[] = [
       {
         heading: "1. Install",
         body: [
-          `${N} supports Node.js 22 and 24, CommonJS and ES modules, Express 4 and 5, and the \`pg\` and \`mysql2\` database drivers.`,
+          `${N} supports Node.js 22 and 24, CommonJS and ES modules, Express 4 and 5, Fastify 4 and 5, Next.js App Router route handlers on the Node runtime, and the \`pg\` and \`mysql2\` database drivers.`,
           { code: `npm install ${SDK}` },
+          `**Next.js:** start with \`node --import ${SDK}/register node_modules/next/dist/bin/next start\` (or \`NODE_OPTIONS=--import=${SDK}/register\`), and add \`mysql2\` to \`serverExternalPackages\` in \`next.config\` if you use it, so Next does not bundle the driver out of the SDK's reach. \`pg\` is external by default.`,
         ],
       },
       {
@@ -220,7 +221,7 @@ export const DOCS: DocPage[] = [
       {
         heading: "Which frameworks are supported?",
         body: [
-          "Any Node.js 22 or 24 HTTP server, with route detection for Express 4 and 5. Fastify and Next.js adapters are on the roadmap. Databases: PostgreSQL (`pg`) and MySQL (`mysql2`).",
+          "Any Node.js 22 or 24 HTTP server. Route templates and parsed inputs for Express 4 and 5, Fastify 4 and 5, and Next.js App Router route handlers (Node runtime). Databases: PostgreSQL (`pg`) and MySQL (`mysql2`).",
         ],
       },
       {
