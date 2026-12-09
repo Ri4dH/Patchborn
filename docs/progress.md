@@ -4,7 +4,7 @@ Source of truth for where the build is. Updated after every task. After a contex
 re-read `CLAUDE.md`, this file and the current milestone in `docs/12-roadmap.md`.
 
 ## Status
-- **Current milestone:** M6 — Expansion (M5 report: `docs/reports/M5.md`)
+- **Current milestone:** M7 — Later (M6 report: `docs/reports/M6.md`)
 - **In progress:** M7
 - **Next:** after M7, see docs/12-roadmap.md
 - **Blocked / pending external (need real accounts, never called while building):**
