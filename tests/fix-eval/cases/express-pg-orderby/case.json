@@ -1,0 +1,22 @@
+{
+  "id": "express-pg-orderby",
+  "framework": "express",
+  "language": "ts",
+  "runner": "vitest",
+  "detector": "sql_injection",
+  "route": "GET /users",
+  "sink": "pg.Client.query",
+  "input": {
+    "source": "query",
+    "path": "sort",
+    "snippet": "name; DROP TABLE users--"
+  },
+  "adversarial": null,
+  "appFrame": {
+    "file": "src/routes/users.ts",
+    "line": 6,
+    "column": 18,
+    "function": "listUsers"
+  },
+  "operationSnippet": "SELECT id, name, email FROM users ORDER BY name; DROP TABLE users--"
+}

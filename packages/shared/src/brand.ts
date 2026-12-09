@@ -28,3 +28,6 @@ export const ENV_VARS = {
   /** Extra config-signing public key ("kid:base64"); ignored for the default endpoint. */
   configPublicKey: `${BRAND.envPrefix}CONFIG_PUBLIC_KEY`,
 } as const;
+
+/** Opt-in for tests and evals that call paid APIs (Anthropic, GitHub); "1" enables them. */
+export const LIVE_AGENT_TESTS_ENV = `${BRAND.envPrefix}LIVE_AGENT_TESTS` as const;

@@ -1,0 +1,22 @@
+{
+  "id": "next-ssrf-og",
+  "framework": "next",
+  "language": "ts",
+  "runner": "vitest",
+  "detector": "ssrf",
+  "route": "GET /api/og",
+  "sink": "fetch",
+  "input": {
+    "source": "query",
+    "path": "url",
+    "snippet": "http://localhost:9000/admin"
+  },
+  "adversarial": null,
+  "appFrame": {
+    "file": "app/api/og/route.ts",
+    "line": 4,
+    "column": 16,
+    "function": "GET"
+  },
+  "operationSnippet": "GET http://localhost:9000/admin"
+}

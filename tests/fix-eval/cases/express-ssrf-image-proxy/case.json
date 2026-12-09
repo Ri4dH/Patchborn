@@ -1,0 +1,22 @@
+{
+  "id": "express-ssrf-image-proxy",
+  "framework": "express",
+  "language": "js",
+  "runner": "mocha",
+  "detector": "ssrf",
+  "route": "GET /img",
+  "sink": "http.get",
+  "input": {
+    "source": "query",
+    "path": "src",
+    "snippet": "http://10.0.0.12:8500/v1/agent/self"
+  },
+  "adversarial": null,
+  "appFrame": {
+    "file": "src/routes/images.js",
+    "line": 9,
+    "column": 5,
+    "function": "imageProxy"
+  },
+  "operationSnippet": "GET http://10.0.0.12:8500/v1/agent/self"
+}

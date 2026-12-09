@@ -1,0 +1,22 @@
+{
+  "id": "express-pg-limit",
+  "framework": "express",
+  "language": "js",
+  "runner": "mocha",
+  "detector": "sql_injection",
+  "route": "GET /orders",
+  "sink": "pg.Client.query",
+  "input": {
+    "source": "query",
+    "path": "limit",
+    "snippet": "10; DELETE FROM orders"
+  },
+  "adversarial": null,
+  "appFrame": {
+    "file": "src/routes/orders.js",
+    "line": 5,
+    "column": 20,
+    "function": "listOrders"
+  },
+  "operationSnippet": "SELECT id, total FROM orders ORDER BY id DESC LIMIT 10; DELETE FROM orders"
+}

@@ -1,0 +1,22 @@
+{
+  "id": "fastify-path-docs",
+  "framework": "fastify",
+  "language": "ts",
+  "runner": "vitest",
+  "detector": "path_traversal",
+  "route": "GET /docs/:page",
+  "sink": "fs.promises.readFile",
+  "input": {
+    "source": "params",
+    "path": "page",
+    "snippet": "..%2f..%2f..%2fetc%2fpasswd"
+  },
+  "adversarial": null,
+  "appFrame": {
+    "file": "src/routes/docs.ts",
+    "line": 9,
+    "column": 12,
+    "function": "showDoc"
+  },
+  "operationSnippet": "/srv/app/docs/../../../etc/passwd.md"
+}

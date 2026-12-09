@@ -1,0 +1,22 @@
+{
+  "id": "express-ssrf-preview",
+  "framework": "express",
+  "language": "ts",
+  "runner": "vitest",
+  "detector": "ssrf",
+  "route": "POST /preview",
+  "sink": "fetch",
+  "input": {
+    "source": "body",
+    "path": "url",
+    "snippet": "http://169.254.169.254/latest/meta-data/iam/security-credentials/"
+  },
+  "adversarial": null,
+  "appFrame": {
+    "file": "src/routes/preview.ts",
+    "line": 7,
+    "column": 18,
+    "function": "linkPreview"
+  },
+  "operationSnippet": "GET http://169.254.169.254/latest/meta-data/iam/security-credentials/"
+}

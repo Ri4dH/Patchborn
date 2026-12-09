@@ -1,0 +1,22 @@
+{
+  "id": "fastify-pg-login",
+  "framework": "fastify",
+  "language": "ts",
+  "runner": "node-test",
+  "detector": "sql_injection",
+  "route": "POST /login",
+  "sink": "pg.Client.query",
+  "input": {
+    "source": "body",
+    "path": "email",
+    "snippet": "x' OR '1'='1"
+  },
+  "adversarial": null,
+  "appFrame": {
+    "file": "src/routes/login.ts",
+    "line": 5,
+    "column": 20,
+    "function": "findAccount"
+  },
+  "operationSnippet": "SELECT id, password_hash FROM accounts WHERE email = 'x' OR '1'='1'"
+}

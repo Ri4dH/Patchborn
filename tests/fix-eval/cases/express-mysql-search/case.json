@@ -1,0 +1,22 @@
+{
+  "id": "express-mysql-search",
+  "framework": "express",
+  "language": "js",
+  "runner": "jest",
+  "detector": "sql_injection",
+  "route": "GET /products",
+  "sink": "mysql2.Connection.query",
+  "input": {
+    "source": "query",
+    "path": "q",
+    "snippet": "' OR 1=1 -- "
+  },
+  "adversarial": null,
+  "appFrame": {
+    "file": "src/routes/products.js",
+    "line": 5,
+    "column": 18,
+    "function": "searchProducts"
+  },
+  "operationSnippet": "SELECT id, name, price FROM products WHERE name LIKE '%' OR 1=1 -- %'"
+}

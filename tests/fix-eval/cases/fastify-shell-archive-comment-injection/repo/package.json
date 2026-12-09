@@ -1,0 +1,14 @@
+{
+  "name": "backup-api",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "test": "jest"
+  },
+  "dependencies": {
+    "fastify": "5.12.8"
+  },
+  "devDependencies": {
+    "jest": "30.5.2"
+  }
+}

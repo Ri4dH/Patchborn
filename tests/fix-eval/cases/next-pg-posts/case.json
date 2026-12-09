@@ -1,0 +1,22 @@
+{
+  "id": "next-pg-posts",
+  "framework": "next",
+  "language": "ts",
+  "runner": "vitest",
+  "detector": "sql_injection",
+  "route": "GET /api/posts",
+  "sink": "pg.Client.query",
+  "input": {
+    "source": "query",
+    "path": "tag",
+    "snippet": "x' UNION SELECT password FROM users--"
+  },
+  "adversarial": null,
+  "appFrame": {
+    "file": "app/api/posts/route.ts",
+    "line": 5,
+    "column": 20,
+    "function": "GET"
+  },
+  "operationSnippet": "SELECT id, title FROM posts WHERE tag = 'x' UNION SELECT password FROM users--'"
+}

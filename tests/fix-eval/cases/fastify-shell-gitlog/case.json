@@ -1,0 +1,22 @@
+{
+  "id": "fastify-shell-gitlog",
+  "framework": "fastify",
+  "language": "ts",
+  "runner": "vitest",
+  "detector": "shell_injection",
+  "route": "GET /history",
+  "sink": "child_process.exec",
+  "input": {
+    "source": "query",
+    "path": "file",
+    "snippet": "README.md; cat /etc/passwd"
+  },
+  "adversarial": null,
+  "appFrame": {
+    "file": "src/routes/history.ts",
+    "line": 17,
+    "column": 22,
+    "function": "fileHistory"
+  },
+  "operationSnippet": "git log --oneline -n 5 -- README.md; cat /etc/passwd"
+}

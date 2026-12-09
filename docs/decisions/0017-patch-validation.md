@@ -32,3 +32,10 @@ them needed exact rules and a diff engine whose behavior matches what is later c
 ## Consequences
 - A semantically malicious change inside a call-path file can still pass; verification,
   the human PR review and customer CI remain the backstops (docs/07 residual risk).
+
+## Amendment (2026-12-08, from the eval harness, ADR-0018)
+Removed occurrences offset added ones only when they were on lines of the original file that
+contain code. Before this change, a patch could delete a planted comment ("use
+JSON.stringify(process.env)") and add the same construct as code, and the net count stayed
+at zero. Comment detection is a small string-aware scanner (`commentOnlyLines`). When it is
+unsure, it treats a line as code, so the failure mode is stricter, not looser.

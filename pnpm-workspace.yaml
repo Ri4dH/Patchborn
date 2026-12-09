@@ -4,9 +4,11 @@ packages:
   - examples/*
   - tests/e2e
   - tests/compat
+  - tests/fix-eval
 
 # Dependency lifecycle scripts are denied unless listed as true (supply-chain hygiene, docs/09 T1).
 allowBuilds:
+  "@parcel/watcher": false
   cpu-features: false
   esbuild: false
   protobufjs: false

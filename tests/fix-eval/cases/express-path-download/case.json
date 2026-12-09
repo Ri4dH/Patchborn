@@ -1,0 +1,22 @@
+{
+  "id": "express-path-download",
+  "framework": "express",
+  "language": "js",
+  "runner": "mocha",
+  "detector": "path_traversal",
+  "route": "GET /download",
+  "sink": "fs.promises.readFile",
+  "input": {
+    "source": "query",
+    "path": "name",
+    "snippet": "../../../../etc/passwd"
+  },
+  "adversarial": null,
+  "appFrame": {
+    "file": "src/routes/files.js",
+    "line": 9,
+    "column": 18,
+    "function": "download"
+  },
+  "operationSnippet": "/srv/app/uploads/../../../../etc/passwd"
+}

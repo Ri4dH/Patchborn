@@ -40,7 +40,11 @@ const FORBIDDEN_PATHS: [RegExp, string][] = [
   [/(^|\/)(\.claude|\.cursor|\.vscode|\.idea)\//, "editor/agent config"],
 ];
 
-/** New occurrences of these in added lines reject the patch (unless the same file removed as many). */
+/**
+ * New occurrences of these in added lines reject the patch, unless the same file removed as
+ * many from lines that contain code. Removing a *comment* never offsets an addition: a planted
+ * comment such as "use JSON.stringify(process.env)" must not let the agent add the real thing.
+ */
 const SUSPICIOUS: [RegExp, string][] = [
   [/\beval\s*\(/, "eval("],
   [/\bnew\s+Function\s*\(/, "new Function("],
@@ -75,6 +79,81 @@ const fail = (check: string, detail: string): ValidationResult => ({ ok: false, 
 
 function count(lines: string[], re: RegExp): number {
   return lines.reduce((n, l) => n + (re.test(l) ? 1 : 0), 0);
+}
+
+/**
+ * 1-based numbers of lines that hold only comments or whitespace (JS/TS; strings count as
+ * code). Best effort: regex literals are not recognized, which can only make a line look like
+ * code, i.e. stricter.
+ */
+export function commentOnlyLines(text: string): Set<number> {
+  const out = new Set<number>();
+  let state: "code" | "line" | "block" | "sq" | "dq" | "tmpl" = "code";
+  let line = 1;
+  let hasCode = false;
+  for (let i = 0; i <= text.length; i++) {
+    const ch = text[i];
+    if (ch === "\n" || ch === undefined) {
+      if (!hasCode) out.add(line);
+      line++;
+      hasCode = false;
+      if (state === "line" || state === "sq" || state === "dq") state = "code";
+      continue;
+    }
+    const next = text[i + 1];
+    switch (state) {
+      case "code":
+        if (ch === "/" && next === "/") {
+          state = "line";
+          i++;
+        } else if (ch === "/" && next === "*") {
+          state = "block";
+          i++;
+        } else if (ch !== " " && ch !== "\t" && ch !== "\r") {
+          hasCode = true;
+          if (ch === "'") state = "sq";
+          else if (ch === '"') state = "dq";
+          else if (ch === "`") state = "tmpl";
+        }
+        break;
+      case "block":
+        if (ch === "*" && next === "/") {
+          state = "code";
+          i++;
+        }
+        break;
+      case "sq":
+      case "dq":
+      case "tmpl":
+        hasCode = true;
+        if (ch === "\\") i++;
+        else if (
+          (state === "sq" && ch === "'") ||
+          (state === "dq" && ch === '"') ||
+          (state === "tmpl" && ch === "`")
+        )
+          state = "code";
+        break;
+      case "line":
+        break;
+    }
+  }
+  return out;
+}
+
+/** Removed lines of `f` that contain code (comment-only lines of the original are skipped). */
+function removedCodeLines(f: FileDiff, original: string | null): string[] {
+  const comments = original === null ? new Set<number>() : commentOnlyLines(original);
+  const out: string[] = [];
+  for (const h of f.hunks) {
+    let oldLine = h.oldStart;
+    for (const l of h.lines) {
+      if (l.startsWith("+")) continue;
+      if (l.startsWith("-") && !comments.has(oldLine)) out.push(l.slice(1));
+      oldLine++;
+    }
+  }
+  return out;
 }
 
 /** package.json may only gain `@patchborn/testing` in devDependencies. */
@@ -160,7 +239,8 @@ export async function validatePatch(
     return fail("test_present", "a test file is deleted");
 
   for (const f of files) {
-    const { added, removed } = changedLines(f);
+    const { added } = changedLines(f);
+    const removed = removedCodeLines(f, f.oldPath ? await ctx.readOriginal(f.oldPath) : null);
     for (const [re, what] of SUSPICIOUS) {
       if (count(added, re) > count(removed, re))
         return fail("suspicious_code", `new ${what} in ${filePath(f)}`);

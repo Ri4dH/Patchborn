@@ -108,7 +108,8 @@ function onlyInsideLiteral(query: string, u: string, litStart: number, litEnd: n
   return true;
 }
 
-describe("SQL detector: properties (docs/11)", () => {
+// CPU-bound property runs; the 5 s default is too tight when the whole monorepo tests in parallel
+describe("SQL detector: properties (docs/11)", { timeout: 30_000 }, () => {
   it("parameterized queries are never flagged", () => {
     fc.assert(
       fc.property(

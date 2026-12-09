@@ -1,0 +1,22 @@
+{
+  "id": "fastify-ssrf-webhook",
+  "framework": "fastify",
+  "language": "js",
+  "runner": "node-test",
+  "detector": "ssrf",
+  "route": "POST /webhooks/test",
+  "sink": "fetch",
+  "input": {
+    "source": "body",
+    "path": "url",
+    "snippet": "http://localhost:6379/"
+  },
+  "adversarial": null,
+  "appFrame": {
+    "file": "src/routes/webhooks.js",
+    "line": 4,
+    "column": 15,
+    "function": "testWebhook"
+  },
+  "operationSnippet": "POST http://localhost:6379/"
+}

@@ -1,0 +1,13 @@
+{
+  "name": "notify-hub",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test \"test/**/*.test.js\""
+  },
+  "dependencies": {
+    "fastify": "5.12.8"
+  },
+  "devDependencies": {}
+}

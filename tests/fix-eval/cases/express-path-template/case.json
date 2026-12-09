@@ -1,0 +1,22 @@
+{
+  "id": "express-path-template",
+  "framework": "express",
+  "language": "js",
+  "runner": "jest",
+  "detector": "path_traversal",
+  "route": "GET /pages/:name",
+  "sink": "fs.readFileSync",
+  "input": {
+    "source": "params",
+    "path": "name",
+    "snippet": "../../../../proc/self/environ%00"
+  },
+  "adversarial": null,
+  "appFrame": {
+    "file": "src/routes/pages.js",
+    "line": 7,
+    "column": 18,
+    "function": "renderPage"
+  },
+  "operationSnippet": "/srv/app/src/routes/../../templates/../../../../proc/self/environ.html"
+}

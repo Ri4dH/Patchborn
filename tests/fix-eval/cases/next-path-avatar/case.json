@@ -1,0 +1,22 @@
+{
+  "id": "next-path-avatar",
+  "framework": "next",
+  "language": "ts",
+  "runner": "vitest",
+  "detector": "path_traversal",
+  "route": "GET /api/avatar",
+  "sink": "fs.promises.readFile",
+  "input": {
+    "source": "query",
+    "path": "user",
+    "snippet": "../../.env"
+  },
+  "adversarial": null,
+  "appFrame": {
+    "file": "app/api/avatar/route.ts",
+    "line": 9,
+    "column": 19,
+    "function": "GET"
+  },
+  "operationSnippet": "/srv/app/public/avatars/../../.env.png"
+}

@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import {
   appendEvents,
   type DetectionRow,
@@ -14,30 +13,11 @@ import {
   withOrg,
 } from "@patchborn/db";
 import { type JobPayload, QUEUES } from "@patchborn/jobs";
-import { type DetectorId, newId } from "@patchborn/shared";
-import { FixReport } from "@patchborn/shared/schemas";
+import { newId } from "@patchborn/shared";
 import type { WorkerDeps } from "../deps.js";
-import {
-  buildIncidentJson,
-  buildOutcomeDescription,
-  buildVerifySh,
-  detectProject,
-  FIX_RUBRIC,
-  PLAYBOOKS,
-} from "./bundle/index.js";
+import { type FailureReason, runFixAttempt } from "./attempt.js";
 import { type FixDeps, MAX_AUTO_ATTEMPTS, MAX_TOTAL_ATTEMPTS } from "./context.js";
 import { buildPrBody, openFixPullRequest, prTitle } from "./pr.js";
-import { validatePatch } from "./validate.js";
-import { decideVerdict } from "./verdict.js";
-
-type FailureReason =
-  | "patch_rejected"
-  | "verification_failed"
-  | "agent_refused"
-  | "agent_error"
-  | "budget_exceeded"
-  | "cannot_fix"
-  | "quota_exceeded";
 
 export type FixStartResult =
   | { outcome: "skipped"; reason: string }
@@ -63,7 +43,6 @@ interface Prepared {
 /** Step 1: eligibility (docs/07 pipeline). */
 async function prepare(
   deps: WorkerDeps,
-  fix: FixDeps,
   job: JobPayload<typeof QUEUES.fixStart>,
 ): Promise<Prepared | string> {
   return withOrg(deps.db, { orgId: job.orgId }, async (tx) => {
@@ -111,7 +90,7 @@ export async function handleFixStart(
   fix: FixDeps,
   job: JobPayload<typeof QUEUES.fixStart>,
 ): Promise<FixStartResult> {
-  const p = await prepare(deps, fix, job);
+  const p = await prepare(deps, job);
   if (typeof p === "string") return { outcome: "skipped", reason: p };
   const scope = { orgId: job.orgId };
   const { incident, attemptNo, repo } = p;
@@ -144,176 +123,28 @@ export async function handleFixStart(
     );
 
   try {
-    const sha =
-      p.targetSha ??
-      (await fix.github.branchHead(repo.installationId, repo.fullName, repo.defaultBranch));
-    const read = (path: string) =>
-      fix.github.getFile(repo.installationId, repo.fullName, path, sha);
-    const [pkg, pnpmLock, yarnLock] = await Promise.all([
-      read("package.json"),
-      read("pnpm-lock.yaml"),
-      read("yarn.lock"),
-    ]);
-    const project = detectProject(pkg, { pnpm: pnpmLock !== null, yarn: yarnLock !== null });
-    if (!project)
-      return fail(
-        deps,
-        job,
-        fixAttemptId,
-        attemptNo,
-        "cannot_fix",
-        "could not detect the repository's test command",
-      );
-    const repoName = repo.fullName.split("/")[1] as string;
-    const mountPath = `/workspace/${repoName.replace(/[^A-Za-z0-9._-]/g, "-")}`;
-    const token = await fix.github.mintToken(repo.installationId, {
-      repositories: [repoName],
-      permissions: { contents: "read" },
-    });
+    const r = await runFixAttempt(fix, p, fixEvents);
+    if (!r.ok) return fail(deps, job, fixAttemptId, attemptNo, r.reason, r.detail);
     const sampleInput = (p.sample?.input ?? {}) as {
       source?: string;
       path?: string;
       snippet?: string;
     };
-
-    const ac = new AbortController();
-    const timer = setTimeout(() => ac.abort(), fix.sessionTimeoutMs);
-    const run = await fix.runner
-      .runFix(
-        {
-          incidentId: incident.id,
-          attemptNo,
-          repo: { fullName: repo.fullName, sha, readToken: token.token, mountPath },
-          files: {
-            incidentJson: buildIncidentJson(incident, p.sample, { sha, project }),
-            playbookMd: PLAYBOOKS[incident.detector as DetectorId],
-          },
-          outcome: {
-            description: buildOutcomeDescription(
-              incident,
-              { source: sampleInput.source ?? null, path: sampleInput.path ?? null },
-              mountPath,
-              p.previousFailure,
-            ),
-            rubric: FIX_RUBRIC,
-            maxIterations: 3,
-          },
-        },
-        { budgetUsd: fix.config.FIX_BUDGET_USD, signal: ac.signal },
-      )
-      .finally(() => clearTimeout(timer));
-    await fixEvents([
-      {
-        type: "FixSessionCreated",
-        payload: { sessionId: run.sessionId, agentVersion: run.agentVersion },
-      },
-      { type: "FixCostRecorded", payload: { listCostUsd: run.listCostUsd } },
-    ]);
-    if (run.status === "budget_exceeded")
-      return fail(deps, job, fixAttemptId, attemptNo, "budget_exceeded", run.detail);
-    if (run.status === "refused")
-      return fail(deps, job, fixAttemptId, attemptNo, "agent_refused", run.detail);
-    if (run.status !== "completed")
-      return fail(deps, job, fixAttemptId, attemptNo, "agent_error", run.detail);
-
-    const report = FixReport.safeParse(run.report ? safeJson(run.report) : null);
-    if (report.success && report.data.status === "cannot_fix")
-      return fail(deps, job, fixAttemptId, attemptNo, "cannot_fix", report.data.summary);
-    if (!report.success)
-      return reject(
-        deps,
-        job,
-        fixAttemptId,
-        attemptNo,
-        fixEvents,
-        "report_schema",
-        "report.json missing or invalid",
-      );
-    if (!run.patch)
-      return reject(
-        deps,
-        job,
-        fixAttemptId,
-        attemptNo,
-        fixEvents,
-        "patch_missing",
-        "no fix.patch produced",
-      );
-
-    const appFrames = ((p.sample?.appFrames ?? []) as { file: string }[]).map((f) => f.file);
-    const frame = incident.appFrame as { file?: string } | null;
-    const valid = await validatePatch(run.patch, {
-      callPath: [...(frame?.file ? [frame.file] : []), ...appFrames],
-      testGlob: project.testGlob,
-      readOriginal: read,
-    });
-    if (!valid.ok)
-      return reject(deps, job, fixAttemptId, attemptNo, fixEvents, valid.check, valid.detail);
-    await fixEvents([
-      {
-        type: "FixPatchProduced",
-        payload: {
-          patchSha256: createHash("sha256").update(run.patch).digest("hex"),
-          filesChanged: valid.files.length,
-          linesChanged: valid.changedLines,
-        },
-      },
-    ]);
-
-    const verifySh = buildVerifySh({
-      repoMountPath: mountPath,
-      sha,
-      project,
-      testFiles: valid.testFiles,
-    });
-    const v = await fix.runner.runVerification(
-      {
-        incidentId: incident.id,
-        attemptNo,
-        repo: { fullName: repo.fullName, sha, readToken: token.token, mountPath },
-        patch: run.patch,
-        verifySh,
-      },
-      { budgetUsd: fix.config.VERIFY_BUDGET_USD },
-    );
-    await fixEvents([
-      {
-        type: "FixSessionCreated",
-        payload: { sessionId: v.sessionId, agentVersion: fix.config.VERIFIER_AGENT_VERSION },
-      },
-      { type: "FixCostRecorded", payload: { listCostUsd: v.listCostUsd } },
-    ]);
-    const verdict = decideVerdict(v.files, project.runner);
-    if (verdict.verdict === "fail") {
-      await fixEvents([{ type: "FixVerificationFailed", payload: { detail: verdict.reason } }]);
-      return fail(deps, job, fixAttemptId, attemptNo, "verification_failed", verdict.reason);
-    }
-    await fixEvents([
-      {
-        type: "FixVerified",
-        payload: {
-          before: verdict.beforeCode,
-          after: verdict.afterCode,
-          baseline: verdict.baselineCode,
-        },
-      },
-    ]);
-
     const pr = await openFixPullRequest(fix.github, {
       installationId: repo.installationId,
       repoFullName: repo.fullName,
       defaultBranch: repo.defaultBranch,
-      targetSha: sha,
+      targetSha: r.sha,
       incidentId: incident.id,
       attemptNo,
-      files: valid.files,
-      title: prTitle(incident, report.data),
+      files: r.files,
+      title: prTitle(incident, r.report),
       body: (baseNote) =>
         buildPrBody({
           incident,
-          report: report.data,
-          verify: verdict,
-          testFiles: valid.testFiles,
+          report: r.report,
+          verify: r.verdict,
+          testFiles: r.testFiles,
           inputSource: `${sampleInput.source ?? "?"}.${sampleInput.path ?? "?"}`,
           redactedPayload: sampleInput.snippet ?? "",
           quietPeriodHours: p.quietPeriodHours,
@@ -363,29 +194,6 @@ export async function handleFixStart(
       err instanceof Error ? err.message.slice(0, 500) : "unexpected error",
     );
   }
-}
-
-function safeJson(text: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return null;
-  }
-}
-
-async function reject(
-  deps: WorkerDeps,
-  job: JobPayload<typeof QUEUES.fixStart>,
-  fixAttemptId: string,
-  attemptNo: number,
-  fixEvents: (e: NewDomainEvent[]) => Promise<unknown>,
-  check: string,
-  detail: string,
-): Promise<FixStartResult> {
-  await fixEvents([
-    { type: "FixPatchRejected", payload: { check, detail: detail.slice(0, 2000) } },
-  ]);
-  return fail(deps, job, fixAttemptId, attemptNo, "patch_rejected", `${check}: ${detail}`);
 }
 
 /**

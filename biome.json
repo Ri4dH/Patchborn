@@ -15,7 +15,9 @@
       "!**/.turbo",
       "!**/node_modules",
       "!**/.next",
-      "!**/next-env.d.ts"
+      "!**/next-env.d.ts",
+      "!tests/fix-eval/cases",
+      "!tests/fix-eval/.work"
     ]
   },
   "formatter": {
@@ -54,7 +56,7 @@
   },
   "overrides": [
     {
-      "includes": ["scripts/corpora/**", "packages/*/test/**", "tests/**"],
+      "includes": ["scripts/corpora/**", "packages/*/test/**", "apps/*/test/**", "tests/**"],
       "linter": {
         "rules": {
           "suspicious": {
