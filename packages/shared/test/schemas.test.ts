@@ -45,9 +45,18 @@ describe("SDK → cloud wire schemas", () => {
     expect(DetectionEvent.safeParse({ ...detectionEvent, ...change }).success).toBe(false);
   });
 
-  it("requires every detector in a mode record", () => {
+  it("mode records default missing detectors to monitor and reject unknown ones (M6.3)", () => {
     const { ssrf: _omit, ...partial } = heartbeat.mode;
-    expect(HeartbeatRequest.safeParse({ ...heartbeat, mode: partial }).success).toBe(false);
+    const parsed = HeartbeatRequest.parse({ ...heartbeat, mode: partial });
+    expect(parsed.mode.ssrf).toBe("monitor");
+    expect(
+      HeartbeatRequest.safeParse({ ...heartbeat, mode: { ...heartbeat.mode, xss: "block" } })
+        .success,
+    ).toBe(false);
+    expect(
+      HeartbeatRequest.safeParse({ ...heartbeat, mode: { ...heartbeat.mode, ssrf: "panic" } })
+        .success,
+    ).toBe(false);
   });
 
   it("limits heartbeat route observations to 200", () => {

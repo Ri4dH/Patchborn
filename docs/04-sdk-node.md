@@ -113,6 +113,7 @@ original function's calling convention.
 | `child_process` (args) | `execFile*`, `spawn*` without shell | `{kind:"argv", file, args}` (monitor-only argument-injection heuristics, M6) |
 | `fs`, `fs/promises` | `readFile*`, `writeFile*`, `appendFile*`, `createReadStream`, `createWriteStream`, `open*`, `readdir*`, `unlink*`, `rm*`, `stat*`, `access*`, `copyFile*`, `rename*` | `{kind:"path", path, op}` |
 | outbound HTTP | `http.request/get`, `https.request/get`, `globalThis.fetch` | `{kind:"url", url}` then connect-time guard (below) |
+| `mongodb` (M6.3; covers Mongoose) | `Collection.prototype.find/findOne/countDocuments/count/distinct/deleteOne/deleteMany/updateOne/updateMany/replaceOne/findOneAnd*/aggregate` | `{kind:"nosql", filters}` (filter, update, `$match` stages) |
 | `dns`, `net` | `dns.lookup`, `dns.promises.lookup`, `net.Socket.prototype.connect` | SSRF connect-time guard only |
 
 ### SSRF connect-time guard

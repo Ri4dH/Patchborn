@@ -31,6 +31,7 @@ export function sampleConfig(over: Partial<SdkConfig> = {}): SdkConfig {
       shell_injection: "monitor",
       path_traversal: "monitor",
       ssrf: "off",
+      nosql_injection: "monitor",
     },
     virtualPatches: ["0123456789abcdef0123456789abcdef"],
     ssrfAllowlist: ["*.partner.com"],

@@ -4,16 +4,23 @@ import type { DetectionEvent, StackFrame } from "@patchborn/shared/schemas";
 import type { Agent } from "./agent.js";
 import type { RequestContext } from "./context/request-context.js";
 import { routeInfo } from "./context/route.js";
+import { type NoSqlOperation, nosqlDetector } from "./detectors/nosql.js";
 import { type PathOperation, pathDetector } from "./detectors/path.js";
 import { type ShellOperation, shellDetector } from "./detectors/shell.js";
 import { type SqlOperation, sqlDetector } from "./detectors/sql.js";
 import { ssrfDetector, type UrlOperation } from "./detectors/ssrf.js";
 import { type CheckBudget, type DetectionResult, newBudget } from "./detectors/types.js";
 import { getInputs } from "./inputs/index.js";
+import { getOperatorInputs } from "./inputs/operators.js";
 import { captureAppFrames } from "./stack/capture.js";
 
 /** Operations a sink hands to the agent (docs/04 §Sinks). Extended by later detectors. */
-export type Operation = SqlOperation | ShellOperation | PathOperation | UrlOperation;
+export type Operation =
+  | SqlOperation
+  | ShellOperation
+  | PathOperation
+  | UrlOperation
+  | NoSqlOperation;
 
 /** Outcome of inspecting one sink call. */
 export type Decision =
@@ -32,6 +39,7 @@ function runDetector(
   budget: CheckBudget,
 ): DetectionResult | null {
   const inputs = getInputs(ctx);
+  if (op.kind === "nosql") return nosqlDetector.check(op, getOperatorInputs(ctx), inputs, budget);
   if (inputs.length === 0) return null;
   switch (op.kind) {
     case "sql":

@@ -4,6 +4,7 @@ import {
   DECISIONS,
   DETECTION_REASONS,
   DETECTOR_IDS,
+  type DetectorId,
   FRAMEWORK_NAMES,
   INPUT_SOURCES,
   MODES,
@@ -20,7 +21,16 @@ export const DetectionReasonSchema = z.enum(DETECTION_REASONS);
 export const FrameworkNameSchema = z.enum(FRAMEWORK_NAMES);
 
 /** Mode per detector; every detector must be present. */
-export const ModeRecord = z.record(DetectorIdSchema, ModeSchema);
+/**
+ * Mode per detector. A detector missing from stored settings or an older SDK's heartbeat
+ * (e.g. one added later, like nosql_injection) defaults to `monitor`.
+ */
+export const ModeRecord = z.strictObject(
+  Object.fromEntries(DETECTOR_IDS.map((d) => [d, ModeSchema.default("monitor")])) as Record<
+    DetectorId,
+    z.ZodDefault<typeof ModeSchema>
+  >,
+);
 
 /** ISO-8601 timestamp (UTC "Z" or with offset). */
 export const IsoDateTime = z.iso.datetime({ offset: true });

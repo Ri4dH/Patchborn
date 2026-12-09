@@ -43,6 +43,7 @@ const report: MonthlyReport = {
       shell_injection: { total: 2, blocked: 0 },
       path_traversal: { total: 10, blocked: 10 },
       ssrf: { total: 0, blocked: 0 },
+      nosql_injection: { total: 0, blocked: 0 },
     },
   },
   incidents: { opened: 3, resolved: 2, openAtEnd: 1 },

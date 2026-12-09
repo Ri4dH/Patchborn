@@ -1,6 +1,7 @@
 import type { Agent } from "../agent.js";
 import { ALLOW, type Decision, inspect, type Operation } from "../decision.js";
 import { PatchbornBlockedError } from "../errors.js";
+import { canonicalJson } from "../inputs/operators.js";
 import { getState } from "../state.js";
 import type { AnyFunction } from "../util/patch.js";
 
@@ -32,6 +33,8 @@ function operationText(op: Operation): string {
       return op.paths.join("\u0000");
     case "url":
       return op.url;
+    case "nosql":
+      return canonicalJson(op.filters, 8192) ?? "";
   }
 }
 

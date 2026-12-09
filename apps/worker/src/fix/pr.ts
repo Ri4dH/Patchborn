@@ -9,6 +9,7 @@ const DETECTOR_NAMES: Record<DetectorId, string> = {
   shell_injection: "shell injection",
   path_traversal: "path traversal",
   ssrf: "SSRF",
+  nosql_injection: "NoSQL injection",
 };
 
 /** Branch for an attempt: `patchborn/fix-<incident short id>-<attempt>` (docs/07). */

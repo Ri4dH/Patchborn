@@ -3,6 +3,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { DetectionRow, IncidentRow } from "@patchborn/db";
+import { DETECTOR_IDS } from "@patchborn/shared";
 import { describe, expect, it } from "vitest";
 import {
   buildIncidentJson,
@@ -187,12 +188,8 @@ describe("incident.json and the outcome (invariant 9)", () => {
   });
 
   it("has a playbook per detector", () => {
-    expect(Object.keys(PLAYBOOKS).sort()).toEqual([
-      "path_traversal",
-      "shell_injection",
-      "sql_injection",
-      "ssrf",
-    ]);
+    expect(Object.keys(PLAYBOOKS).sort()).toEqual([...DETECTOR_IDS].sort());
     expect(PLAYBOOKS.sql_injection).toContain("allowlist");
+    expect(PLAYBOOKS.nosql_injection).toContain("String(req.body.email)");
   });
 });

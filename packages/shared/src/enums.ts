@@ -2,7 +2,13 @@
  * Shared enums from docs/10, as `as const` tuples so they work without Zod
  * (the SDK must not depend on Zod at runtime).
  */
-export const DETECTOR_IDS = ["sql_injection", "shell_injection", "path_traversal", "ssrf"] as const;
+export const DETECTOR_IDS = [
+  "sql_injection",
+  "shell_injection",
+  "path_traversal",
+  "ssrf",
+  "nosql_injection",
+] as const;
 export type DetectorId = (typeof DETECTOR_IDS)[number];
 
 export const MODES = ["off", "monitor", "block"] as const;
@@ -30,6 +36,8 @@ export const DETECTION_REASONS = [
   "PATH_NUL",
   "SSRF_PRIVATE_IP",
   "SSRF_METADATA",
+  "NOSQL_OPERATOR",
+  "NOSQL_WHERE",
 ] as const;
 export type DetectionReason = (typeof DETECTION_REASONS)[number];
 

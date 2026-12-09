@@ -181,8 +181,13 @@ Severity `critical` for cloud-metadata addresses (`169.254.169.254`, `fd00:ec2::
 
 ## Later detectors (design notes only)
 
-- **NoSQL (MongoDB):** user-input *objects* whose keys start with `$` reaching
-  `collection.find/update*/delete*` filters (`{"password": {"$ne": null}}`).
+- **NoSQL (MongoDB): implemented in M6.3 (ADR-0028).** Request values that are *objects*
+  with `$` keys (`{"password": {"$ne": null}}`, qs `?a[$ne]=x`, JSON text parsed by the
+  app) are collected per request. A `mongodb` Collection call (find, findOne, count*,
+  distinct, update*, replaceOne, delete*, findOneAnd*, aggregate `$match`) whose filter or
+  update contains one, by reference or canonical JSON, is `NOSQL_OPERATOR`. Request text
+  inside `$where` / `$function` / `$accumulator` is `NOSQL_WHERE`. Operator objects the app
+  builds from scalar input are never flagged.
 - **Prototype pollution:** inputs with `__proto__`, `constructor.prototype` paths when
   merged by known deep-merge utilities; monitor-only.
 - **Prompt injection (AI features):** hook `@anthropic-ai/sdk` and `openai` create calls;

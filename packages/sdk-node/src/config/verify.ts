@@ -43,7 +43,13 @@ export function parseSdkConfig(value: unknown): SdkConfig | null {
   if (!Number.isInteger(c.version) || (c.version as number) < 0) return null;
   if (!isStr(c.appId, 64) || !isStr(c.environmentId, 64) || !isStr(c.ipHashSalt, 128)) return null;
   if (modes === null || typeof modes !== "object") return null;
-  for (const d of DETECTOR_IDS) if (!(MODES as readonly unknown[]).includes(modes[d])) return null;
+  // a detector the config does not mention (an older cloud) runs in monitor; junk is rejected
+  const normalized: Record<string, unknown> = {};
+  for (const d of DETECTOR_IDS) {
+    const m = modes[d] ?? "monitor";
+    if (!(MODES as readonly unknown[]).includes(m)) return null;
+    normalized[d] = m;
+  }
   if (
     !isStrArray(c.virtualPatches, 10_000) ||
     !c.virtualPatches.every((f) => /^[0-9a-f]{32}$/.test(f))
@@ -61,7 +67,7 @@ export function parseSdkConfig(value: unknown): SdkConfig | null {
     !Array.isArray(probe.nonceKeys)
   )
     return null;
-  return value as SdkConfig;
+  return { ...(value as SdkConfig), modes: normalized as SdkConfig["modes"] };
 }
 
 const SPKI_ED25519_PREFIX = Buffer.from("302a300506032b6570032100", "hex");
@@ -89,7 +95,13 @@ export function verifySignedConfig(
       format: "der",
       type: "spki",
     });
-    ok = verify(null, Buffer.from(canonicalJson(config)), pub, Buffer.from(s.signature, "base64"));
+    // the signature covers the config exactly as sent, before defaults are filled in
+    ok = verify(
+      null,
+      Buffer.from(canonicalJson(s.config)),
+      pub,
+      Buffer.from(s.signature, "base64"),
+    );
   } catch {
     return null;
   }

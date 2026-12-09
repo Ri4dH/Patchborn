@@ -18,6 +18,11 @@ export const DETECTOR_COPY: Record<DetectorId, { plain: string; name: string }> 
     plain: "Someone tried to make your server call an internal address",
     name: "Server-side request forgery (SSRF)",
   },
+  nosql_injection: {
+    plain:
+      "Someone tried to change a database query to read or change records they should not reach",
+    name: "NoSQL injection (MongoDB)",
+  },
 };
 
 export const STATUS_COPY: Record<

@@ -8,7 +8,7 @@ backward compatible for at least 2 SDK minor versions (cloud accepts old shapes)
 ## Shared enums
 
 ```ts
-type DetectorId = "sql_injection" | "shell_injection" | "path_traversal" | "ssrf";
+type DetectorId = "sql_injection" | "shell_injection" | "path_traversal" | "ssrf" | "nosql_injection"; // nosql: M6.3
 type Mode = "off" | "monitor" | "block";
 type Severity = "critical" | "high" | "medium" | "low";
 type Confidence = "high" | "medium";
@@ -54,7 +54,8 @@ interface DetectionEvent {
   detector: DetectorId;
   decision: Decision;
   reason: "SQL_TOKEN_SPAN" | "SHELL_METACHAR" | "SHELL_SUBSTITUTION" | "ARG_INJECTION"
-        | "PATH_ESCAPE" | "PATH_ABSOLUTE" | "PATH_NUL" | "SSRF_PRIVATE_IP" | "SSRF_METADATA";
+        | "PATH_ESCAPE" | "PATH_ABSOLUTE" | "PATH_NUL" | "SSRF_PRIVATE_IP" | "SSRF_METADATA"
+        | "NOSQL_OPERATOR" | "NOSQL_WHERE";
   severity: Severity;
   confidence: Confidence;
   fingerprint: string;           // computeFingerprint() — identical in SDK and cloud
@@ -97,7 +98,7 @@ bundle it without adding runtime dependencies.
 interface SdkConfig {
   version: number;                         // monotonic per environment
   appId: string; environmentId: string;
-  modes: Record<DetectorId, Mode>;
+  modes: Record<DetectorId, Mode>;          // a detector missing on read defaults to "monitor"
   virtualPatches: string[];                // fingerprints forced to "block"
   ssrfAllowlist: string[];                 // hostnames, "*.example.com" allowed
   ipHashSalt: string;

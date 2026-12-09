@@ -93,6 +93,7 @@ export const DOCS: DocPage[] = [
               "**Shell injection** (`child_process`): does user input add a command, pipe, redirect or substitution to a shell command line?",
               "**Path traversal** (`fs`): does user input make a path leave the directory it was joined to, for example with `../`?",
               "**Server-side request forgery** (`http`, `https`, `fetch`): does a user-controlled URL point at a private, loopback or cloud-metadata address, including after DNS resolution and redirects?",
+              '**NoSQL injection** (`mongodb`, also through Mongoose): does a request value arrive as an *object* with `$` operators (for example `{"$ne": null}` instead of a password) and reach a query filter, or does request text become a `$where` expression?',
             ],
           },
           "Each check tokenizes the operation with a real lexer (PostgreSQL, MySQL, POSIX shell) and only flags input that changes its meaning. Text that merely looks suspicious, like an apostrophe in a name, is fine.",
@@ -221,7 +222,7 @@ export const DOCS: DocPage[] = [
       {
         heading: "Which frameworks are supported?",
         body: [
-          "Any Node.js 22 or 24 HTTP server. Route templates and parsed inputs for Express 4 and 5, Fastify 4 and 5, and Next.js App Router route handlers (Node runtime). Databases: PostgreSQL (`pg`) and MySQL (`mysql2`).",
+          "Any Node.js 22 or 24 HTTP server. Route templates and parsed inputs for Express 4 and 5, Fastify 4 and 5, and Next.js App Router route handlers (Node runtime). Databases: PostgreSQL (`pg`), MySQL (`mysql2`) and MongoDB (`mongodb`, Mongoose).",
         ],
       },
       {

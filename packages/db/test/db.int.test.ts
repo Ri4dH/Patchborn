@@ -48,6 +48,7 @@ const heartbeat: HeartbeatRequest = {
     shell_injection: "monitor",
     path_traversal: "monitor",
     ssrf: "monitor",
+    nosql_injection: "monitor",
   },
   uptimeSec: 10,
   counters: {

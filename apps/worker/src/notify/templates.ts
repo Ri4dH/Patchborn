@@ -10,6 +10,10 @@ const NAMES: Record<DetectorId, { plain: string; name: string }> = {
     name: "Path traversal",
   },
   ssrf: { plain: "make your server call an internal address", name: "SSRF" },
+  nosql_injection: {
+    plain: "change a database query to read or change records they should not reach",
+    name: "NoSQL injection",
+  },
 };
 
 export type NotifyKind = "incident_opened" | "fix_proposed" | "needs_human" | "incident_resolved";

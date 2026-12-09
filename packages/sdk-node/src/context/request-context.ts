@@ -23,6 +23,9 @@ export interface RequestContext {
    * App Router `request.json()`); null when the framework stores them on `req` (Express).
    */
   framework: FrameworkInputs | null;
+  /** Request values that are MongoDB operator objects (NoSQL detector), memoized. */
+  operatorInputs: readonly import("../inputs/operators.js").OperatorInput[] | null;
+  operatorInputsKey: readonly unknown[] | null;
 }
 
 /** Parsed inputs captured by framework adapters. */
@@ -49,5 +52,7 @@ export function createRequestContext(
     probeRunId: null,
     reported: null,
     framework: null,
+    operatorInputs: null,
+    operatorInputsKey: null,
   };
 }

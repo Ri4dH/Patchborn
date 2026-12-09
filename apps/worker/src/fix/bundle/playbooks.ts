@@ -53,4 +53,19 @@ hop. Never fetch a user-supplied host directly.
 Replay the recorded payload (an internal / metadata address); assert the request is refused
 without an outbound call, and that an allowlisted URL still works.
 `,
+  nosql_injection: `# Playbook: NoSQL injection (MongoDB)
+
+User input reached a query filter as an *object* with \`$\` operators (e.g. \`{"$ne": null}\`),
+so an attacker can change what the query matches. Make every value that comes from the
+request a scalar of the expected type before it goes into a filter:
+\`String(req.body.email)\`, \`Number(req.query.page)\`, or validate with a schema (zod/joi) that
+rejects objects. Never pass \`req.body\` / \`req.query\` (or parts of them) as a filter or update
+directly. Never build \`$where\` / \`$function\` / \`$accumulator\` from user input. If the app
+needs user-chosen operators, map them through an allowlist (\`{ gt: "$gt" }\`) on the server.
+
+## Test
+Replay the recorded payload as the same request field (an object such as
+\`{"$ne": null}\`); assert the query matches nothing it should not (or the request is
+rejected), and that a normal scalar value still works.
+`,
 };

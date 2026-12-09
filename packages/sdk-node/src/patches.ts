@@ -2,6 +2,7 @@ import type { Agent } from "./agent.js";
 import type { LibraryPatch } from "./hooks/libraries.js";
 import { childProcessPatch } from "./sinks/child-process.js";
 import { fsPatch } from "./sinks/fs.js";
+import { mongodbPatch } from "./sinks/mongodb.js";
 import { mysql2Patch } from "./sinks/mysql2.js";
 import { netGuardPatch } from "./sinks/net-guard.js";
 import { outboundHttpPatch } from "./sinks/outbound-http.js";
@@ -36,4 +37,5 @@ export const LIBRARY_PATCHES: readonly LibraryPatch[] = [
   pgPatch,
   pgPoolPatch,
   mysql2Patch,
+  mongodbPatch,
 ];

@@ -1,4 +1,4 @@
-import { BRAND, type DetectorId } from "@patchborn/shared";
+import { BRAND, DETECTOR_IDS, type DetectorId } from "@patchborn/shared";
 import type { MonthlyReport } from "@patchborn/shared/schemas";
 import { type Block, renderPdf } from "./pdf.js";
 
@@ -7,6 +7,7 @@ export const DETECTOR_LABEL: Record<DetectorId, string> = {
   shell_injection: "Shell injection",
   path_traversal: "Path traversal",
   ssrf: "Server-side request forgery",
+  nosql_injection: "NoSQL injection (MongoDB)",
 };
 
 const pct = (part: number, total: number) =>
@@ -79,15 +80,13 @@ export function reportBlocks(r: MonthlyReport): Block[] {
   b.push({ kind: "heading", text: "Protection coverage" });
   b.push({
     kind: "row",
-    cells: ["Environment", "Instances reporting", "Mode (SQL / shell / path / SSRF)"],
+    cells: ["Environment", "Instances reporting", "Mode (SQL / shell / path / SSRF / NoSQL)"],
     widths: [120, 120, 250],
     bold: true,
   });
   for (const c of r.coverage) {
     const modes = c.modes
-      ? (["sql_injection", "shell_injection", "path_traversal", "ssrf"] as const)
-          .map((d) => c.modes?.[d] ?? "-")
-          .join(" / ")
+      ? DETECTOR_IDS.map((d) => c.modes?.[d] ?? "-").join(" / ")
       : "no instance reported";
     b.push({
       kind: "row",

@@ -52,6 +52,7 @@ describe("settings reach running SDKs within 60 s (M5.5)", () => {
         shell_injection: "block",
         path_traversal: "block",
         ssrf: "block",
+        nosql_injection: "block",
       },
       ssrfAllowlist: ["127.0.0.1"],
     });
@@ -75,6 +76,7 @@ describe("settings reach running SDKs within 60 s (M5.5)", () => {
         shell_injection: "off",
         path_traversal: "block",
         ssrf: "block",
+        nosql_injection: "block",
       },
     });
     const t0 = Date.now();
