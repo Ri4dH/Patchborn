@@ -27,7 +27,9 @@ export async function startDatabases(): Promise<Databases> {
       .withEnvironment({ MYSQL_ALLOW_EMPTY_PASSWORD: "yes", MYSQL_DATABASE: "example" })
       .withExposedPorts(3306)
       .withHealthCheck({
-        test: ["CMD-SHELL", "mysql -uroot -e 'SELECT 1 FROM example.products LIMIT 1'"],
+        // over TCP: the entrypoint runs init scripts on a temporary socket-only server first,
+        // so a socket check can pass before the real server accepts TCP connections
+        test: ["CMD-SHELL", "mysql -h127.0.0.1 -uroot -e 'SELECT 1 FROM example.products LIMIT 1'"],
         interval: 1000,
         timeout: 3000,
         retries: 120,
