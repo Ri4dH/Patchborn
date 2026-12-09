@@ -4,11 +4,13 @@ Source of truth for where the build is. Updated after every task. After a contex
 re-read `CLAUDE.md`, this file and the current milestone in `docs/12-roadmap.md`.
 
 ## Status
-- **Current milestone:** M4 — Fix agent
+- **Current milestone:** M5 — Launch readiness (M4 report: `docs/reports/M4.md`)
 - **In progress:** M5.1
-- **Next:** after M5.1, see docs/12-roadmap.md
-- **Blocked / pending external:** M0.3 "green on main" pending a GitHub remote (runs
-  locally via `pnpm ci:local`).
+- **Next:** M5.2, see docs/12-roadmap.md
+- **Blocked / pending external (need real accounts, never called while building):**
+  M0.3 green on main (GitHub remote) · M2.5 npm publish · M3.6 hallway test · M3.8 deploy ·
+  M4.3/M4.7/M4.8 live agent session, PR on a test repo, full loop on staging · M4.9 live
+  true-fix rate (one eval run).
 
 ## Done
 | Task | Commit | Notes |
