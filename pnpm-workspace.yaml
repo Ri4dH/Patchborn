@@ -14,5 +14,8 @@ allowBuilds:
   protobufjs: false
   ssh2: false
 
+minimumReleaseAgeExclude:
+  - stripe@23.3.0
+
 # Pin exact versions on `pnpm add`.
 savePrefix: ""

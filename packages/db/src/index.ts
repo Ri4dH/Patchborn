@@ -4,6 +4,7 @@ export * from "./event-store.js";
 export * from "./migrate.js";
 export { bumpConfigVersion } from "./projections/index.js";
 export * from "./rebuild.js";
+export * from "./repositories/billing.js";
 export * from "./repositories/fix-outputs.js";
 export * from "./repositories/incidents.js";
 export * from "./repositories/notifications.js";

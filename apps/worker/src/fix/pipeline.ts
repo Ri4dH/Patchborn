@@ -97,7 +97,7 @@ export async function handleFixStart(
   const { incident, attemptNo, repo } = p;
   const fixAttemptId = newId("fix");
 
-  const quota = await fix.quota.check(job.orgId);
+  const quota = await fix.quota.check(job.orgId, incident.appId);
   // FixAttemptStarted creates the fix_attempts row; a concurrent start loses on the version check
   await withOrg(deps.db, scope, (tx) =>
     appendEvents(tx, {

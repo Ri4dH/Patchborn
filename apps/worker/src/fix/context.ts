@@ -2,12 +2,13 @@ import type { GitHubApp } from "@patchborn/github";
 import type { FixAgentConfig } from "./config.js";
 import type { FixRunner } from "./runner.js";
 
-/** Plan checks for fix PRs (docs/06 §Plan enforcement); always-allow until billing (M5.2). */
+/** Plan checks for fix PRs (docs/06 §Plan enforcement). */
 export interface FixQuota {
   /** Null when allowed, otherwise the reason ("quota_exceeded" message for the UI). */
-  check(orgId: string): Promise<string | null>;
+  check(orgId: string, appId: string): Promise<string | null>;
 }
 
+/** No limits (eval harness, tests). */
 export const unlimitedQuota: FixQuota = { check: async () => null };
 
 /** Collaborators of the fix pipeline. */

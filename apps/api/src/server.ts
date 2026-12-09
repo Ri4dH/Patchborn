@@ -1,4 +1,5 @@
 /** API process entry: `node dist/server.js`. */
+import { StripeBillingProvider } from "@patchborn/billing";
 import { createDb } from "@patchborn/db";
 import { OctokitGitHubApp } from "@patchborn/github";
 import { PgBossJobQueue } from "@patchborn/jobs";
@@ -37,6 +38,20 @@ const github =
         stateSecret: env.GITHUB_STATE_SECRET,
       }
     : undefined;
+const billing =
+  env.STRIPE_SECRET_KEY &&
+  env.STRIPE_WEBHOOK_SECRET &&
+  env.STRIPE_PRICE_PRO &&
+  env.STRIPE_PRICE_TEAM
+    ? {
+        provider: new StripeBillingProvider(env.STRIPE_SECRET_KEY, {
+          pro: env.STRIPE_PRICE_PRO,
+          team: env.STRIPE_PRICE_TEAM,
+        }),
+        prices: { pro: env.STRIPE_PRICE_PRO, team: env.STRIPE_PRICE_TEAM },
+        webhookSecret: env.STRIPE_WEBHOOK_SECRET,
+      }
+    : undefined;
 const { app } = buildApi({
   db,
   jobs,
@@ -50,6 +65,7 @@ const { app } = buildApi({
     platformAdmins: env.PLATFORM_ADMIN_USER_IDS,
   },
   ...(github ? { github } : {}),
+  ...(billing ? { billing } : {}),
 });
 
 const report = initSentry(env.SENTRY_DSN, "api", env.NODE_ENV);

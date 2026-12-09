@@ -39,6 +39,11 @@ export const ApiEnvSchema = z.object({
   GITHUB_WEBHOOK_SECRET: z.string().optional(),
   /** Signs the GitHub install round-trip state (≥ 32 chars). */
   GITHUB_STATE_SECRET: z.string().min(32).optional(),
+  /** Stripe Billing (docs/06); all four or none. Prices from `stripe:setup`. */
+  STRIPE_SECRET_KEY: z.string().optional(),
+  STRIPE_WEBHOOK_SECRET: z.string().optional(),
+  STRIPE_PRICE_PRO: z.string().optional(),
+  STRIPE_PRICE_TEAM: z.string().optional(),
   /** Sentry DSN; errors only, with request data scrubbed. Empty → Sentry off. */
   SENTRY_DSN: z.string().optional(),
 });

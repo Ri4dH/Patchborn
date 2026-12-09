@@ -21,6 +21,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <Link href="/apps" className="text-sm text-slate-600 hover:text-slate-900">
               Apps
             </Link>
+            <Link href="/billing" className="text-sm text-slate-600 hover:text-slate-900">
+              Billing
+            </Link>
           </nav>
         </header>
         <main className="mx-auto max-w-6xl px-6 py-8">{children}</main>

@@ -7,8 +7,8 @@ import { PgBossJobQueue, QUEUES, type QueueName } from "@patchborn/jobs";
 import { consoleLog, type WorkerDeps } from "./deps.js";
 import { loadWorkerEnv } from "./env.js";
 import { loadFixAgentConfig } from "./fix/config.js";
-import { unlimitedQuota } from "./fix/context.js";
 import { ManagedAgentsRunner } from "./fix/managed-agents-runner.js";
+import { DbFixQuota } from "./fix/quota.js";
 import { HANDLERS, runJob } from "./handlers.js";
 import { LogEmailSender, ResendEmailSender } from "./notify/email.js";
 import { initSentry } from "./sentry.js";
@@ -42,7 +42,7 @@ if (fixConfig && github) {
     runner: new ManagedAgentsRunner(new Anthropic(), fixConfig),
     github,
     config: fixConfig,
-    quota: unlimitedQuota,
+    quota: new DbFixQuota(db, () => new Date()),
     sessionTimeoutMs: env.FIX_SESSION_TIMEOUT_MIN * 60_000,
   };
 }

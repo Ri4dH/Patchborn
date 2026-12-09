@@ -1,5 +1,6 @@
 import {
   appendEvents,
+  countApps,
   createApp,
   createSdkToken,
   findVirtualPatch,
@@ -8,6 +9,7 @@ import {
   getAppSettings,
   getIncident,
   getOrg,
+  getOrgBilling,
   incidentCounts,
   incidentTimeline,
   listApps,
@@ -31,6 +33,7 @@ import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import type { ApiDeps } from "../app.js";
 import { ApiError } from "../errors.js";
+import { assertCanCreateApp, assertSettingsAllowed } from "../plan-limits.js";
 import { type DashboardPrincipal, dashboardPrincipal, requireAdmin } from "../plugins/session.js";
 
 const Id = z.string().min(1).max(64);
@@ -86,14 +89,29 @@ export function registerDashboardRoutes(app: FastifyInstance, deps: ApiDeps): vo
     const p = await auth(req);
     requireAdmin(p);
     const body = CreateApp.parse(req.body);
-    const created = await scoped(p, (tx) =>
-      createApp(tx, {
+    const now = new Date(deps.now());
+    const { created, billing, apps } = await scoped(p, async (tx) => {
+      await assertCanCreateApp(tx, p.orgId, now);
+      const created = await createApp(tx, {
         orgId: p.orgId,
         name: body.name,
         framework: body.framework ?? null,
         environments: body.environments,
-      }),
-    );
+      });
+      return {
+        created,
+        billing: await getOrgBilling(tx, p.orgId, now),
+        apps: await countApps(tx, p.orgId),
+      };
+    });
+    // Pro bills per app (docs/02): keep the subscription quantity equal to the app count
+    if (deps.billing && billing.plan === "pro" && billing.stripeSubscriptionId) {
+      await deps.billing.provider
+        .setQuantity(billing.stripeSubscriptionId, apps)
+        .catch((err: unknown) => {
+          req.log.error({ err }, "could not update the Pro subscription quantity");
+        });
+    }
     return reply.status(201).send(created);
   });
 
@@ -118,7 +136,10 @@ export function registerDashboardRoutes(app: FastifyInstance, deps: ApiDeps): vo
     const patch = AppSettingsPatch.parse(
       (req.body as { settings?: unknown } | null)?.settings ?? {},
     );
-    return scoped(p, async (tx) => ({ settings: await updateAppSettings(tx, appId, patch) }));
+    return scoped(p, async (tx) => {
+      await assertSettingsAllowed(tx, p.orgId, patch, new Date(deps.now()));
+      return { settings: await updateAppSettings(tx, appId, patch) };
+    });
   });
 
   app.post("/api/apps/:appId/environments/:envId/tokens", async (req, reply) => {

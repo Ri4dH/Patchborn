@@ -18,6 +18,7 @@
     "start": "node --enable-source-maps dist/server.js"
   },
   "dependencies": {
+    "@patchborn/billing": "workspace:*",
     "@patchborn/db": "workspace:*",
     "@patchborn/github": "workspace:*",
     "@patchborn/jobs": "workspace:*",

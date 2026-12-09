@@ -7,6 +7,7 @@ import { errorHandler } from "./errors.js";
 import { registerGzipJson } from "./plugins/gzip-json.js";
 import { SdkAuth } from "./plugins/sdk-auth.js";
 import { registerAdminRoutes } from "./routes/admin.js";
+import { type BillingOptions, registerBillingRoutes } from "./routes/billing.js";
 import { registerDashboardRoutes } from "./routes/dashboard.js";
 import { type GitHubOptions, registerGitHubRoutes } from "./routes/github.js";
 import { registerSdkRoutes } from "./routes/sdk.js";
@@ -27,6 +28,7 @@ export interface ApiDeps {
   now: () => number;
   dashboard: DashboardOptions | null;
   github: GitHubOptions | null;
+  billing: BillingOptions | null;
 }
 
 /** Dashboard API wiring: who is signed in, and the only origin allowed to mutate. */
@@ -48,6 +50,7 @@ export interface BuildOptions {
   logger?: boolean;
   dashboard?: DashboardOptions;
   github?: GitHubOptions;
+  billing?: BillingOptions;
 }
 
 /** Builds the Fastify app (no listen). */
@@ -62,6 +65,7 @@ export function buildApi(opts: BuildOptions): { app: FastifyInstance; deps: ApiD
     now,
     dashboard: opts.dashboard ?? null,
     github: opts.github ?? null,
+    billing: opts.billing ?? null,
   };
   const app = Fastify({
     logger: opts.logger ? { redact: ["req.headers.authorization", "req.headers.cookie"] } : false,
@@ -76,6 +80,7 @@ export function buildApi(opts: BuildOptions): { app: FastifyInstance; deps: ApiD
   registerDashboardRoutes(app, deps);
   registerAdminRoutes(app, deps);
   registerGitHubRoutes(app, deps);
+  registerBillingRoutes(app, deps);
   const auth = opts.dashboard?.auth;
   if (auth) {
     const handler = toNodeHandler(auth);

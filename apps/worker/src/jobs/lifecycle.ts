@@ -12,6 +12,7 @@ import {
   withSystem,
 } from "@patchborn/db";
 import { type JobPayload, QUEUES } from "@patchborn/jobs";
+import { PLAN_LIMITS, planOf } from "@patchborn/shared";
 import type { WorkerDeps } from "../deps.js";
 
 /**
@@ -132,7 +133,11 @@ export async function handleRetention(
   let detections = 0;
   for (const orgId of await withSystem(deps.db, (tx) => system.listOrgIds(tx))) {
     detections += await withSystem(deps.db, async (tx) => {
-      const days = await system.orgRetentionDays(tx, orgId);
+      // settings may ask for more than the plan keeps (e.g. after a downgrade): the plan wins
+      const days = Math.min(
+        await system.orgRetentionDays(tx, orgId),
+        PLAN_LIMITS[planOf(await system.orgPlan(tx, orgId))].maxRetentionDays,
+      );
       return system.deleteExpiredDetections(tx, orgId, days);
     });
   }

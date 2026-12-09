@@ -8,6 +8,7 @@ export * from "./fix/diff.js";
 export * from "./fix/fake-runner.js";
 export * from "./fix/managed-agents-runner.js";
 export * from "./fix/pipeline.js";
+export * from "./fix/quota.js";
 export * from "./fix/runner.js";
 export * from "./fix/validate.js";
 export * from "./fix/verdict.js";

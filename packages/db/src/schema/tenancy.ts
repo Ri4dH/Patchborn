@@ -20,6 +20,12 @@ export const orgs = pgTable("orgs", {
   name: text().notNull(),
   plan: text().notNull().default("free"),
   stripeCustomerId: text(),
+  /** Billing (docs/06 §Webhooks /webhooks/stripe); written only from verified Stripe events. */
+  stripeSubscriptionId: text(),
+  /** active | past_due | canceled; protection never depends on it (docs/02). */
+  billingStatus: text().notNull().default("active"),
+  currentPeriodStart: timestamp({ withTimezone: true, mode: "date" }),
+  currentPeriodEnd: timestamp({ withTimezone: true, mode: "date" }),
   createdAt: now(),
 });
 

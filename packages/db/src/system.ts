@@ -190,3 +190,29 @@ export async function agentSessionsCreatedBefore(
 export async function markAgentSessionDeleted(tx: Tx, sessionId: string): Promise<void> {
   await tx.insert(deletedAgentSessions).values({ sessionId }).onConflictDoNothing();
 }
+
+/** Org of a Stripe customer (webhooks arrive before any org scope is known). */
+export async function orgIdByStripeCustomer(tx: Tx, customerId: string): Promise<string | null> {
+  const [r] = await tx
+    .select({ id: orgs.id })
+    .from(orgs)
+    .where(eq(orgs.stripeCustomerId, customerId));
+  return r?.id ?? null;
+}
+
+/** Plan of an org, for jobs that run outside an org scope (retention). */
+export async function orgPlan(tx: Tx, orgId: string): Promise<string> {
+  const [r] = await tx.select({ plan: orgs.plan }).from(orgs).where(eq(orgs.id, orgId));
+  return r?.plan ?? "free";
+}
+
+/** True when the org already has a Stripe customer (webhook org hints are then ignored). */
+export async function orgHasStripeCustomer(tx: Tx, orgId: string): Promise<boolean> {
+  const [r] = await tx.select({ c: orgs.stripeCustomerId }).from(orgs).where(eq(orgs.id, orgId));
+  return Boolean(r?.c);
+}
+
+export async function orgName(tx: Tx, orgId: string): Promise<string | null> {
+  const [r] = await tx.select({ name: orgs.name }).from(orgs).where(eq(orgs.id, orgId));
+  return r?.name ?? null;
+}

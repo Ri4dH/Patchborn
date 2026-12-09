@@ -177,6 +177,7 @@ callback inside a synthetic request context if none exists, and returns all dete
 ## Error codes (API)
 `401 invalid_token`, `403 forbidden`, `404 not_found`, `409 version_conflict`,
 `409 state_conflict` (the action is not allowed in the resource's current state, e.g. a fix
-for a resolved incident, an onboarding PR without a connected repository),
+for a resolved incident, an onboarding PR without a connected repository), `402 plan_limit` (the org's plan does not
+include this: another app, longer retention, Slack; the message names the plan that does),
 `413 payload_too_large`, `422 validation_failed` (with Zod issues), `429 rate_limited`
 (`Retry-After`), `500 internal`. Body: `{ error: { code, message, requestId } }`.
