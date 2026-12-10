@@ -297,3 +297,35 @@ describe("NoSQL detector: renamed fields and identity loss", () => {
     expect(r?.confidence).toBe("medium");
   });
 });
+
+describe("NoSQL detector: values JSON cannot represent (security pass)", () => {
+  const hostile = new Proxy(
+    {},
+    {
+      ownKeys() {
+        throw new Error("ownKeys trap");
+      },
+    },
+  );
+
+  it("canonicalJson and hasOperatorKey never throw", async () => {
+    const { canonicalJson, hasOperatorKey } = await import("../src/inputs/operators.js");
+    expect(canonicalJson({ $gt: 10n })).toBeNull();
+    expect(canonicalJson(hostile)).toBeNull();
+    expect(hasOperatorKey(hostile)).toBe(false);
+  });
+
+  it("a BigInt or a hostile object in the app's filter does not switch detection off", () => {
+    // identity is lost (re-parsed request), so the structural match path runs
+    const fields = { body: { password: { $ne: null } } };
+    const r = checkNoSql(
+      {
+        kind: "nosql",
+        filters: [{ tenant: { $gte: 5n }, meta: hostile, password: { $ne: null } }],
+      },
+      collectOperatorInputs(fields),
+      [],
+    );
+    expect(r?.reason).toBe("NOSQL_OPERATOR");
+  });
+});

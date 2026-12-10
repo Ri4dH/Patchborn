@@ -84,7 +84,13 @@ export function checkNoSql(
         return;
       }
     }
-    for (const k of Object.keys(v)) {
+    let keys: string[];
+    try {
+      keys = Object.keys(v);
+    } catch {
+      return; // hostile object (throwing Proxy trap): skip it, keep scanning the rest
+    }
+    for (const k of keys) {
       let child: unknown;
       try {
         child = (v as Record<string, unknown>)[k];

@@ -48,11 +48,22 @@ export function canonicalJson(value: unknown, max: number = LIMITS.maxJsonChars)
     out += "}";
     return true;
   };
-  return walk(value, 0) && out.length <= max ? out : null;
+  // total: values JSON cannot represent (BigInt) or hostile objects (throwing Proxy traps)
+  // give null instead of an exception that would switch detection off for the whole call
+  try {
+    return walk(value, 0) && out.length <= max ? out : null;
+  } catch {
+    return null;
+  }
 }
 
+/** True when `obj` has an own key starting with `$`. Never throws (hostile Proxy → false). */
 export function hasOperatorKey(obj: object): boolean {
-  for (const k of Object.keys(obj)) if (k.startsWith("$")) return true;
+  try {
+    for (const k of Object.keys(obj)) if (k.startsWith("$")) return true;
+  } catch {
+    return false;
+  }
   return false;
 }
 

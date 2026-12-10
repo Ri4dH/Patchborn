@@ -78,6 +78,7 @@ export function wrapSink(spec: SinkSpec, original: AnyFunction): AnyFunction {
     let decision: Decision = ALLOW;
     let op: Operation | null = null;
     let convention: CallingConvention = "sync";
+    let scopeText: string | null = null;
     try {
       agent = state.agent;
       const ctx = state.als.getStore();
@@ -94,11 +95,12 @@ export function wrapSink(spec: SinkSpec, original: AnyFunction): AnyFunction {
           decision = inspect(agent, ctx, spec.name, op);
           if (decision.action === "block") convention = spec.convention(args);
         }
+        if (spec.level === "pool" && op !== null) scopeText = operationText(op);
       }
     } catch (err) {
       agent?.internalError(spec.name, err);
       decision = ALLOW;
-      op = null;
+      scopeText = null;
     }
     if (decision.action === "block") {
       return blockResult(
@@ -111,8 +113,8 @@ export function wrapSink(spec: SinkSpec, original: AnyFunction): AnyFunction {
         args,
       );
     }
-    if (spec.level === "pool" && op !== null) {
-      const text = operationText(op);
+    if (scopeText !== null) {
+      const text = scopeText;
       return state.sinkScope.run({ family: spec.family, text }, () => original.apply(this, args));
     }
     return original.apply(this, args);
