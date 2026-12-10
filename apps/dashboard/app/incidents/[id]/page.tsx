@@ -64,9 +64,6 @@ export default async function IncidentPage({ params }: { params: Promise<{ id: s
         status={i.status}
         virtualPatchActive={d.virtualPatch?.status === "active"}
       />
-      {i.status !== "needs_human" ? (
-        <ProposedFix fix={d.fix} demo={d.demo} prUrl={i.prUrl} />
-      ) : null}
       {i.status === "needs_human" ? (
         <NeedsHuman suggestion={d.suggestion} attempts={d.fixAttempts} />
       ) : null}
@@ -119,6 +116,9 @@ export default async function IncidentPage({ params }: { params: Promise<{ id: s
           </p>
         </Card>
       </div>
+      {i.status !== "needs_human" ? (
+        <ProposedFix fix={d.fix} demo={d.demo} prUrl={i.prUrl} />
+      ) : null}
       <Card title="Timeline">
         <ol className="space-y-2 text-sm">
           {d.timeline.map((e) => (

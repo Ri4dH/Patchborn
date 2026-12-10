@@ -76,7 +76,7 @@ await page.waitForURL(/\/apps\/[^/]+$/);
 const appUrl = page.url();
 await page.goto(`${appUrl}/incidents`);
 await caption("No incidents yet. Now attack the example app…");
-await pause(1500);
+await pause(1300);
 cut();
 
 // 2. attacks (pnpm demo:attack), off camera
@@ -111,18 +111,19 @@ await caption("Open the SQL injection on /users");
 await pause(900);
 await page.locator(`a[href="/incidents/${target.id}"]`).first().click();
 await page.waitForURL(/\/incidents\//);
-await caption("Blocked, with evidence: payload, what it changed, your stack");
-await pause(2200);
+await caption("Blocked by the SDK, and a virtual patch now guards this code path");
+await pause(2600);
 await page.mouse.move(W / 2, H / 2);
 const evidence = await page.getByText("Evidence", { exact: true }).first().boundingBox();
-if (evidence) await smoothScroll(Math.max(0, evidence.y - 140), 900);
+if (evidence) await smoothScroll(Math.max(0, evidence.y - 120), 700);
+await caption("Evidence: the payload, what it changed, and your stack frame");
 await pause(2600);
-await caption("The proposed fix: diff + replay test (recorded in the demo)");
 const fix = await page.getByText("Proposed fix", { exact: true }).first().boundingBox();
-if (fix) await smoothScroll((await page.evaluate(() => window.scrollY)) + fix.y - 70, 1200);
-await pause(2600);
-await smoothScroll((await page.evaluate(() => window.scrollY)) + 420, 2200);
-await pause(2200);
+if (fix) await smoothScroll((await page.evaluate(() => window.scrollY)) + fix.y - 60, 800);
+await caption("Proposed fix: the diff and a replay test (recorded in the demo)");
+await pause(3000);
+await smoothScroll((await page.evaluate(() => window.scrollY)) + 380, 900);
+await pause(2400);
 cut();
 
 await context.close();
@@ -145,7 +146,7 @@ execFileSync("ffmpeg", [
   "-i",
   webm,
   "-filter_complex",
-  `${chain},palettegen=stats_mode=diff`,
+  `${chain},palettegen=max_colors=96:stats_mode=diff`,
   palette,
 ]);
 execFileSync("ffmpeg", [
@@ -157,7 +158,7 @@ execFileSync("ffmpeg", [
   "-i",
   palette,
   "-filter_complex",
-  `${chain}[v];[v][1:v]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle`,
+  `${chain}[v];[v][1:v]paletteuse=dither=none:diff_mode=rectangle`,
   out,
 ]);
 const seconds = keep.reduce((n, [a, b]) => n + (b - a), 0);

@@ -27,6 +27,16 @@ First public release as an open-source project (MIT).
   keys. It uses recorded fixes, clearly labeled (ADR-0033).
 - Design docs (`docs/01`–`12`), 33 ADRs and the milestone build log.
 
+### Fixed
+- Fix jobs: a burst of incidents in one grouping run got a single fix attempt (pg-boss
+  `stately` queue without a per-incident key).
+- Patch validation: bypasses through case variants of forbidden paths (`.HUSKY/`), tool
+  configs that run in CI (`eslint.config.js`, `vitest.workspace.ts`, `.mocharc.js`),
+  `.gitmodules`, dynamic `require`/`import`, `process.binding`, `node:vm` and URL objects to
+  external hosts; diff header and `---`/`+++` names must now agree.
+- SDK: a `BigInt` or a hostile Proxy in a MongoDB filter switched NoSQL detection off for
+  that call.
+
 ### Changed
 - Self-hosted by default: no plan limits; billing (Stripe) is an optional module behind
   `BILLING_ENABLED=false` (ADR-0033).
