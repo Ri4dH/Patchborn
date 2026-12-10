@@ -64,6 +64,7 @@ export function parseDiff(text: string): FileDiff[] {
     if (!m) throw new DiffParseError(`bad diff header: ${line}`);
     f.oldPath = m[1] as string;
     f.newPath = m[2] as string;
+    const header = { old: f.oldPath, new: f.newPath };
     i++;
     for (
       ;
@@ -100,6 +101,15 @@ export function parseDiff(text: string): FileDiff[] {
       } else if (h.trim() !== "")
         throw new DiffParseError(`unexpected header line: ${h.slice(0, 80)}`);
     }
+    // `git apply` uses the header names; the PR is built from ---/+++. They must agree, so
+    // the verified change and the committed change are the same files (security pass).
+    if (
+      (f.oldPath !== null && f.oldPath !== header.old) ||
+      (f.newPath !== null && f.newPath !== header.new)
+    )
+      throw new DiffParseError(
+        `file names in ---/+++ differ from the diff header: ${line.slice(0, 120)}`,
+      );
     while (i < lines.length && (lines[i] as string).startsWith("@@")) {
       const hm = HUNK_RE.exec(lines[i] as string);
       if (!hm) throw new DiffParseError(`bad hunk header: ${lines[i]}`);

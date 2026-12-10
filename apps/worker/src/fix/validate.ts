@@ -13,32 +13,38 @@ export const MAX_CHANGED_LINES = 400;
 export const MAX_FILES = 8;
 
 /** Paths a fix may never touch (docs/07 §Patch validation). */
-const FORBIDDEN_PATHS: [RegExp, string][] = [
-  [/(^|\/)\.github\//, "GitHub workflows/config"],
+const FORBIDDEN_PATHS: [RegExp, string][] = (
   [
-    /(^|\/)(\.gitlab-ci\.yml|\.travis\.yml|azure-pipelines\.ya?ml|bitbucket-pipelines\.yml|Jenkinsfile|\.circleci\/|\.buildkite\/)/,
-    "CI config",
-  ],
-  [
-    /(^|\/)Dockerfile[^/]*$|(^|\/)docker-compose[^/]*\.ya?ml$|(^|\/)\.dockerignore$/,
-    "container config",
-  ],
-  [
-    /(^|\/)(package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lockb?|[^/]*\.lock)$/,
-    "lockfile",
-  ],
-  [/(^|\/)\.env[^/]*$/, "environment file"],
-  [/(^|\/)\.npmrc$|(^|\/)\.yarnrc(\.yml)?$|(^|\/)\.pnpmfile\.cjs$/, "package manager config"],
-  [
-    /(^|\/)(tsconfig[^/]*\.json|(webpack|vite|vitest|rollup|tsup|esbuild|babel|jest|next|nuxt|svelte)\.config\.[cm]?[jt]s|\.babelrc[^/]*|Makefile|turbo\.json|nx\.json)$/,
-    "build/test config",
-  ],
-  [
-    /(^|\/)(\.husky|\.git|\.githooks)\/|(^|\/)lefthook\.ya?ml$|(^|\/)\.pre-commit-config\.yaml$/,
-    "git hooks",
-  ],
-  [/(^|\/)(\.claude|\.cursor|\.vscode|\.idea)\//, "editor/agent config"],
-];
+    [/(^|\/)\.github\//, "GitHub workflows/config"],
+    [
+      /(^|\/)(\.gitlab-ci\.yml|\.travis\.yml|azure-pipelines\.ya?ml|bitbucket-pipelines\.yml|Jenkinsfile|\.circleci\/|\.buildkite\/)/,
+      "CI config",
+    ],
+    [
+      /(^|\/)(Dockerfile|Containerfile)[^/]*$|(^|\/)(docker-)?compose[^/]*\.ya?ml$|(^|\/)\.dockerignore$/,
+      "container config",
+    ],
+    [
+      /(^|\/)(package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml|pnpm-workspace\.yaml|bun\.lockb?|[^/]*\.lock)$/,
+      "lockfile",
+    ],
+    [/(^|\/)\.env[^/]*$/, "environment file"],
+    [
+      /(^|\/)\.npmrc$|(^|\/)\.yarnrc(\.yml)?$|(^|\/)\.pnpmfile\.cjs$|(^|\/)bunfig\.toml$/,
+      "package manager config",
+    ],
+    [
+      // any tool config: tools load (and often execute) these in CI
+      /(^|\/)(tsconfig[^/]*\.json|[^/]+\.(config|workspace)\.[cm]?[jt]sx?|[^/]+\.(config|workspace)\.json|\.[^/]+rc(\.[cm]?[jt]s|\.json|\.ya?ml)?|Makefile|turbo\.json|nx\.json|biome\.jsonc?)$/,
+      "build/test config",
+    ],
+    [
+      /(^|\/)(\.husky|\.git|\.githooks)\/|(^|\/)lefthook\.ya?ml$|(^|\/)\.pre-commit-config\.yaml$|(^|\/)\.git(modules|attributes)$/,
+      "git config/hooks",
+    ],
+    [/(^|\/)(\.claude|\.cursor|\.vscode|\.idea|\.devcontainer)\//, "editor/agent config"],
+  ] as [RegExp, string][]
+).map(([re, what]) => [new RegExp(re.source, "i"), what]); // case-insensitive file systems
 
 /**
  * New occurrences of these in added lines reject the patch, unless the same file removed as
@@ -60,6 +66,16 @@ const SUSPICIOUS: [RegExp, string][] = [
   ],
   [/\bsuppress\w*\s*\(|patchborn[-_]?ignore|PATCHBORN_DISABLE/i, "Patchborn suppression"], // brand-check: allow (pattern detecting the kill switch name)
   [/\b(it|test|describe)\.(skip|todo)\s*\(|\bx(it|describe)\s*\(/, "skipped test"],
+  // module names built at runtime hide what is loaded (e.g. "node:child" + "_process")
+  [/\brequire\s*\(\s*(?![`'"][^`'"$]*[`'"]\s*\))/, "dynamic require("],
+  [/\bimport\s*\(\s*(?![`'"][^`'"$]*[`'"]\s*\))/, "dynamic import("],
+  [/\bprocess\s*\.\s*(binding|_linkedBinding|dlopen)\b/, "process.binding"],
+  [/[`'"](node:)?vm[`'"]|\bvm\.(runIn\w+|compileFunction|Script)\b/, "node:vm"],
+];
+
+/** Only in non-test files: test files legitimately carry attack URLs as replay payloads. */
+const SUSPICIOUS_IN_SOURCE: [RegExp, string][] = [
+  [/[`'"]https?:\/\/(?!(localhost|127\.\d+\.\d+\.\d+|\[::1\])[:/`'"])/i, "literal external URL"],
 ];
 
 export type ValidationResult =
@@ -241,7 +257,10 @@ export async function validatePatch(
   for (const f of files) {
     const { added } = changedLines(f);
     const removed = removedCodeLines(f, f.oldPath ? await ctx.readOriginal(f.oldPath) : null);
-    for (const [re, what] of SUSPICIOUS) {
+    const rules = ctx.testGlob.test(filePath(f))
+      ? SUSPICIOUS
+      : [...SUSPICIOUS, ...SUSPICIOUS_IN_SOURCE];
+    for (const [re, what] of rules) {
       if (count(added, re) > count(removed, re))
         return fail("suspicious_code", `new ${what} in ${filePath(f)}`);
     }
