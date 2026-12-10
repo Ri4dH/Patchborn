@@ -42,6 +42,11 @@ First public release as an open-source project (MIT).
   exception in the host (seen on Node 22). Custom lookups are now guarded like `dns.lookup`,
   on a copy of the caller's options.
 
+- Fix agent (found by the first live run): a correct fix was rejected because one prose field
+  of report.json was over its length limit (prose is now clamped; the prompt states the
+  limits), and the verifier's result files were read before they were indexed (the download
+  now waits for the required files).
+
 ### Changed
 - Self-hosted by default: no plan limits; billing (Stripe) is an optional module behind
   `BILLING_ENABLED=false` (ADR-0033).

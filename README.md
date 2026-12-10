@@ -43,6 +43,24 @@ Each recorded fix is reproducible: `pnpm demo:check-fixes` checks that its repla
 the vulnerable code and passes with the patch. For AI-written fixes and real pull requests, see
 [Real mode](#real-mode). Stop the demo with `docker compose down -v`.
 
+### A real run
+
+The demo's fixes are recorded, so here is a real one. The SDK blocked a SQL injection
+(`?sort=CAST((SELECT secret FROM api_keys LIMIT 1) AS int)`) in
+[patchborn-example](https://github.com/Ri4dH/patchborn-example), an intentionally vulnerable
+copy of the example app. The fix agent then opened
+**[pull request #1](https://github.com/Ri4dH/patchborn-example/pull/1)**:
+- **The fix:** an allowlist for the `ORDER BY` column that also rejects prototype keys.
+- **The test:** a replay test with the recorded payload.
+- **The proof:** a verification table (the test fails before the fix and passes after).
+- **The pull request:** opened by a GitHub App and left for a human to merge.
+
+The successful attempt took about 2 minutes and cost **$0.35** (fixer $0.34, verifier $0.01).
+The whole first run cost $1.57, because its earlier attempts exposed two bugs in Patchborn
+itself. The agent's fixes were right each time, but the worker rejected a report with one
+over-long text field, then read the verifier's results before they were indexed. Both are
+fixed, with regression tests.
+
 > ⚠️ `examples/vulnerable-express` is **intentionally vulnerable**, and a demo instance has a
 > public login. Every port is bound to `127.0.0.1`. **Never deploy either or expose them to a
 > network.**
@@ -202,9 +220,9 @@ Report vulnerabilities privately: [SECURITY.md](SECURITY.md).
   pages and V8 heap sizing, which vary 10–34 MB between identical processes. The bench
   asserts retained heap rather than RSS (ADR-0006). Whether RSS can be brought reliably
   under 30 MB is not resolved.
-- **The fix agent's real-world success rate has not been measured.** The eval harness exists
-  (target ≥ 60% true fixes), but a live run costs money and has not been done. The full loop
-  against real GitHub was tested with fakes and contract tests, not end to end.
+- **The fix agent's success rate has not been measured.** It has one real end-to-end run so far
+  ([below](#a-real-run)). The eval harness over 20+ seeded repos (target ≥ 60% true fixes)
+  exists but has not been run live.
 - **Patch validation is a filter, not a proof.** Its pattern checks catch common tricks; a
   determined adversarial patch could still get past a regex. Sandbox verification and human
   review are the real gates.

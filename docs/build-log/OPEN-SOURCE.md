@@ -50,3 +50,21 @@ open-source project (ADR-0033). This entry records the release preparation.
 | Fuzz | 30 s, clean |
 | Bench | Within budget. RSS +27.6 MB this run (+37 MB before): still open, see README § Known limitations |
 | Demo | Fresh clone: 5/5 attacks blocked, 4/4 benign requests OK, 5 incidents with virtual patch + verified recorded fix |
+
+## First live fix-agent run (2026-12-10)
+Target: [Ri4dH/patchborn-example](https://github.com/Ri4dH/patchborn-example), installed only
+for a GitHub App (`patchborn-riad`) with contents/pull requests/issues write. The platform ran
+locally in real mode; the agent sessions ran on Claude Managed Agents.
+
+| Attempt | Result | Cost |
+|---------|--------|------|
+| 1, 2 (auto) | Correct fix, rejected: `safePattern` over 200 characters (bug 1) | $0.41, $0.34 |
+| 3 (manual) | Fix and verification passed, read as "missing result files" (bug 2) | $0.45 + $0.02 |
+| 4 (manual) | [PR #1](https://github.com/Ri4dH/patchborn-example/pull/1) opened | $0.34 + $0.01 |
+
+Total $1.57. Bug 1: report prose is clamped to the schema limits; commands and the test file
+stay strict; the prompt states the limits (fixer version 2). Bug 2: session outputs are
+indexed after the session ends while uploads are listed at once; the download now polls for
+the required files and ignores the worker's uploads. Both have regression tests, and the
+verdict was re-checked offline against the real verifier output before attempt 4.
+
