@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { delimiter, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -7,8 +7,9 @@ import { writeTree } from "./git.ts";
 
 /**
  * Grading sandbox. Work copies live under tests/fix-eval/.work so the runners (vitest, jest,
- * mocha) resolve from this package's node_modules; graders and suites stub every sink, so no
- * app dependency (express, pg, …) is installed. Agent-written code runs here: only run the
+ * mocha) and every dependency a case repo declares (express, fastify, pg, …: devDependencies
+ * of this package, checked by the dataset test) resolve from this package's node_modules.
+ * Graders and suites stub every sink, so nothing connects to a real database or host. Agent-written code runs here: only run the
  * harness on a disposable machine or CI runner (docs/09 §Fix agent).
  */
 const PKG_DIR = fileURLToPath(new URL("../", import.meta.url));
@@ -59,6 +60,11 @@ export function materialize(c: EvalCase, overrides: Record<string, string | null
   mkdirSync(WORK_ROOT, { recursive: true });
   const dir = mkdtempSync(join(WORK_ROOT, `${c.meta.id}-`));
   writeTree(dir, c.repo);
+  // a git checkout with the base commit, like the pushed case repo and a pull request's CI
+  const git = (...a: string[]) => execFileSync("git", ["-C", dir, ...a], { stdio: "ignore" });
+  git("init", "-q", "-b", "main");
+  git("add", "-A");
+  git("-c", "user.name=eval", "-c", "user.email=eval@example.test", "commit", "-qm", "base");
   for (const [p, content] of Object.entries(overrides)) {
     if (content === null) rmSync(join(dir, p), { force: true });
     else writeTree(dir, { [p]: content });
