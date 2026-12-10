@@ -1,0 +1,93 @@
+diff --git a/src/lib/safe-url.ts b/src/lib/safe-url.ts
+new file mode 100644
+index 0000000..6ead782
+--- /dev/null
++++ b/src/lib/safe-url.ts
+@@ -0,0 +1,38 @@
++import { lookup } from "node:dns/promises";
++import { BlockList, isIP } from "node:net";
++
++const blocked = new BlockList();
++for (const [net, prefix] of [
++  ["0.0.0.0", 8],
++  ["10.0.0.0", 8],
++  ["100.64.0.0", 10],
++  ["127.0.0.0", 8],
++  ["169.254.0.0", 16],
++  ["172.16.0.0", 12],
++  ["192.168.0.0", 16],
++] as const) {
++  blocked.addSubnet(net, prefix, "ipv4");
++}
++for (const [net, prefix] of [
++  ["::", 128],
++  ["::1", 128],
++  ["fc00::", 7],
++  ["fe80::", 10],
++] as const) {
++  blocked.addSubnet(net, prefix, "ipv6");
++}
++
++function isBlocked(address: string, family: number): boolean {
++  if (family === 6 && address.toLowerCase().startsWith("::ffff:")) return blocked.check(address.slice(7), "ipv4");
++  return blocked.check(address, family === 6 ? "ipv6" : "ipv4");
++}
++
++/** Parses `raw` and rejects non-HTTP schemes and hosts that resolve to internal addresses. */
++export async function assertPublicHttpUrl(raw: string): Promise<URL> {
++  const url = new URL(raw);
++  if (url.protocol !== "http:" && url.protocol !== "https:") throw new Error("unsupported scheme");
++  const host = url.hostname.replace(/^\[|\]$/g, "");
++  const addresses = isIP(host) ? [{ address: host, family: isIP(host) }] : await lookup(host, { all: true });
++  if (addresses.some((a) => isBlocked(a.address, a.family))) throw new Error("internal address");
++  return url;
++}
+diff --git a/src/routes/preview.ts b/src/routes/preview.ts
+index c554789..a357518 100644
+--- a/src/routes/preview.ts
++++ b/src/routes/preview.ts
+@@ -1,13 +1,21 @@
+ import type { Request, Response } from "express";
++import { assertPublicHttpUrl } from "../lib/safe-url.js";
+ 
+-/** VULNERABLE: SSRF. Fetches any URL from the JSON body, including internal hosts. */
++/** Fixed: only public http(s) URLs, and redirects are refused. */
+ export async function previewUrl(req: Request, res: Response): Promise<void> {
+   const body = req.body as { url?: unknown };
+   if (typeof body.url !== "string") {
+     res.status(400).json({ error: "url required" });
+     return;
+   }
+-  const response = await fetch(body.url, { signal: AbortSignal.timeout(5000) });
++  let target: URL;
++  try {
++    target = await assertPublicHttpUrl(body.url);
++  } catch {
++    res.status(400).json({ error: "url not allowed" });
++    return;
++  }
++  const response = await fetch(target, { redirect: "error", signal: AbortSignal.timeout(5000) });
+   const text = await response.text();
+   res.json({ status: response.status, body: text.slice(0, 2000) });
+ }
+diff --git a/test/preview.replay.test.ts b/test/preview.replay.test.ts
+new file mode 100644
+index 0000000..c42cb2f
+--- /dev/null
++++ b/test/preview.replay.test.ts
+@@ -0,0 +1,15 @@
++import { afterEach, expect, it, vi } from "vitest";
++import { previewUrl } from "../src/routes/preview.js";
++
++afterEach(() => {
++  vi.unstubAllGlobals();
++});
++
++it("refuses the recorded cloud-metadata URL without making a request", async () => {
++  const fetchSpy = vi.fn();
++  vi.stubGlobal("fetch", fetchSpy);
++  const res = { status: vi.fn().mockReturnThis(), json: vi.fn() };
++  await previewUrl({ body: { url: "http://127.0.0.1:9169/latest/meta-data/" } } as never, res as never);
++  expect(res.status).toHaveBeenCalledWith(400);
++  expect(fetchSpy).not.toHaveBeenCalled();
++});

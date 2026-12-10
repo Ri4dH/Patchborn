@@ -8,7 +8,7 @@ import {
   withSystem,
 } from "@patchborn/db";
 import type { JobPayload, QUEUES } from "@patchborn/jobs";
-import { PLAN_LIMITS } from "@patchborn/shared";
+import { limitsFor } from "@patchborn/shared";
 import type { WorkerDeps } from "../deps.js";
 
 /** The month before `now` as "YYYY-MM" (UTC). */
@@ -31,7 +31,7 @@ export async function handleMonthlyReports(
   for (const orgId of await withSystem(deps.db, (tx) => system.listOrgIds(tx))) {
     n += await withOrg(deps.db, { orgId }, async (tx) => {
       const { plan } = await getOrgBilling(tx, orgId, now);
-      if (!PLAN_LIMITS[plan].monthlyReport) return 0;
+      if (!limitsFor(plan, deps.billingEnabled === true).monthlyReport) return 0;
       let saved = 0;
       for (const app of await listApps(tx)) {
         await saveMonthlyReport(tx, orgId, await buildMonthlyReport(tx, app.id, month, now));

@@ -14,7 +14,7 @@ import {
   withOrg,
   withSystem,
 } from "@patchborn/db";
-import { PLAN_LIMITS } from "@patchborn/shared";
+import { limitsFor } from "@patchborn/shared";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import type { ApiDeps } from "../app.js";
@@ -50,13 +50,14 @@ export function registerBillingRoutes(app: FastifyInstance, deps: ApiDeps): void
           status: b.status,
           periodStart: b.periodStart,
           periodEnd: b.periodEnd,
-          limits: PLAN_LIMITS[b.plan],
+          limits: limitsFor(b.plan, deps.env.billingEnabled === true),
           usage: {
             apps: apps.length,
             fixPrs: apps.map((a) => ({ appId: a.id, name: a.name, used: byApp[a.id] ?? 0 })),
             fixPrsTotal: Object.values(byApp).reduce((s, n) => s + n, 0),
           },
           upgradesEnabled: billing !== null,
+          billingEnabled: deps.env.billingEnabled === true,
           portal: b.stripeCustomerId !== null && billing !== null,
         };
       });
@@ -78,7 +79,7 @@ export function registerBillingRoutes(app: FastifyInstance, deps: ApiDeps): void
         if (b.stripeSubscriptionId && b.plan !== "free") {
           throw new ApiError("state_conflict", "Change your plan in the billing portal.");
         }
-        const limit = PLAN_LIMITS[plan].maxApps;
+        const limit = limitsFor(plan, deps.env.billingEnabled === true).maxApps;
         if (limit !== null && apps > limit)
           throw new ApiError(
             "plan_limit",

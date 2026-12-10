@@ -5,6 +5,7 @@ import { apiGet } from "@/lib/server-api";
 import type { DetectionDto, IncidentDto, TimelineEventDto } from "@/lib/types";
 import { Actions } from "./actions";
 import { type FixAttemptDto, NeedsHuman, type Suggestion } from "./needs-human";
+import { ProposedFix } from "./proposed-fix";
 
 interface Detail {
   incident: IncidentDto;
@@ -13,6 +14,10 @@ interface Detail {
   detections: DetectionDto[];
   fixAttempts: FixAttemptDto[];
   suggestion: Suggestion | null;
+  /** Best patch + analysis for any status (null when the agent produced none). */
+  fix: Suggestion | null;
+  /** Demo instance: fixes are recorded, PR links are not real (ADR-0033). */
+  demo: boolean;
 }
 
 export default async function IncidentPage({ params }: { params: Promise<{ id: string }> }) {
@@ -45,7 +50,7 @@ export default async function IncidentPage({ params }: { params: Promise<{ id: s
           . {blocked ? "Patchborn blocked it." : "Patchborn watched it (monitor mode)."}{" "}
           {status.next}
         </p>
-        {i.prUrl ? (
+        {i.prUrl && !d.demo ? (
           <p className="mt-2">
             <a className="text-brand underline" href={i.prUrl}>
               View the fix pull request
@@ -59,6 +64,9 @@ export default async function IncidentPage({ params }: { params: Promise<{ id: s
         status={i.status}
         virtualPatchActive={d.virtualPatch?.status === "active"}
       />
+      {i.status !== "needs_human" ? (
+        <ProposedFix fix={d.fix} demo={d.demo} prUrl={i.prUrl} />
+      ) : null}
       {i.status === "needs_human" ? (
         <NeedsHuman suggestion={d.suggestion} attempts={d.fixAttempts} />
       ) : null}

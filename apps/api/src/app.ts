@@ -20,6 +20,10 @@ import type { ConfigSigner } from "./signing.js";
 /** Runtime settings the API needs (validated from env in server.ts). */
 export interface ApiEnv {
   ipSaltSecret: string;
+  /** Local demo (DEMO_MODE): fixes are recorded, not written by an agent (ADR-0033). */
+  demoMode?: boolean;
+  /** Plan limits and Stripe (BILLING_ENABLED); off = self-hosted, everything unlocked (ADR-0033). */
+  billingEnabled?: boolean;
   /** Derives per-environment self-attack probe keys (docs/08); absent → self-attack off. */
   probeKeySecret?: string;
 }

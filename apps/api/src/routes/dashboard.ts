@@ -93,7 +93,7 @@ export function registerDashboardRoutes(app: FastifyInstance, deps: ApiDeps): vo
     const body = CreateApp.parse(req.body);
     const now = new Date(deps.now());
     const { created, billing, apps } = await scoped(p, async (tx) => {
-      await assertCanCreateApp(tx, p.orgId, now);
+      await assertCanCreateApp(tx, p.orgId, now, deps.env.billingEnabled === true);
       const created = await createApp(tx, {
         orgId: p.orgId,
         name: body.name,
@@ -139,7 +139,7 @@ export function registerDashboardRoutes(app: FastifyInstance, deps: ApiDeps): vo
     const patch = AppSettingsPatch.parse(body.settings ?? {});
     const now = new Date(deps.now());
     return scoped(p, async (tx) => {
-      await assertSettingsAllowed(tx, p.orgId, patch, now);
+      await assertSettingsAllowed(tx, p.orgId, patch, now, deps.env.billingEnabled === true);
       // docs/07: code is processed by the fix agent only after explicit consent
       if (patch.autoFix === true && !(await getAppSettings(tx, appId)).autoFixConsent) {
         if (body.autoFixConsent !== true) {
@@ -209,6 +209,9 @@ export function registerDashboardRoutes(app: FastifyInstance, deps: ApiDeps): vo
         fixAttempts: await listFixAttempts(tx, id),
         // the agent's notes and best rejected patch when it could not finish (docs/07)
         suggestion: incident.status === "needs_human" ? await fixSuggestion(tx, id) : null,
+        // the proposed fix (best patch + analysis) for any status; recorded in demo mode
+        fix: await fixSuggestion(tx, id),
+        demo: deps.env.demoMode === true,
       };
     });
   });

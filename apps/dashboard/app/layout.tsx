@@ -25,7 +25,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
               Apps
             </Link>
             <Link href="/billing" className="text-sm text-slate-600 hover:text-slate-900">
-              Billing
+              Instance
             </Link>
             <Link href="/docs" className="text-sm text-slate-600 hover:text-slate-900">
               Docs

@@ -1,4 +1,8 @@
-/** Plans and limits (docs/02 §Plans and limits). Enforced in the cloud, never in the SDK. */
+/**
+ * Plans and limits (docs/02 §Plans and limits). Only enforced when billing is enabled
+ * (`BILLING_ENABLED=true`); a self-hosted install has no limits (ADR-0033). Never enforced
+ * in the SDK.
+ */
 export const PLANS = ["free", "pro", "team"] as const;
 export type Plan = (typeof PLANS)[number];
 
@@ -6,7 +10,7 @@ export interface PlanLimits {
   /** Max apps per org (null = unlimited; Pro bills per app). */
   maxApps: number | null;
   /** Fix PRs per billing period: per app or pooled across the org. */
-  fixPrs: { per: "app" | "org"; limit: number };
+  fixPrs: { per: "app" | "org"; limit: number | null };
   /** Longest detection retention allowed (days). */
   maxRetentionDays: 7 | 30 | 90;
   slack: boolean;
@@ -53,4 +57,19 @@ export function planOf(value: string | null | undefined): Plan {
 export function billingPeriodStart(now: Date, subscriptionPeriodStart: Date | null): Date {
   if (subscriptionPeriodStart && subscriptionPeriodStart <= now) return subscriptionPeriodStart;
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+}
+
+/** Self-hosted (billing off, the default): everything unlocked. */
+export const SELF_HOSTED_LIMITS: PlanLimits = {
+  maxApps: null,
+  fixPrs: { per: "org", limit: null },
+  maxRetentionDays: 90,
+  slack: true,
+  selfAttack: true,
+  monthlyReport: true,
+};
+
+/** Effective limits: the plan's when billing is enabled, otherwise none (self-hosted). */
+export function limitsFor(plan: Plan, billingEnabled: boolean): PlanLimits {
+  return billingEnabled ? PLAN_LIMITS[plan] : SELF_HOSTED_LIMITS;
 }

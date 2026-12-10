@@ -16,12 +16,14 @@ interface BillingDto {
     fixPrsTotal: number;
   };
   upgradesEnabled: boolean;
+  /** false = self-hosted: no plans, everything unlocked (ADR-0033). */
+  billingEnabled: boolean;
   portal: boolean;
 }
 
 const PLAN_NAME: Record<Plan, string> = { free: "Free", pro: "Pro", team: "Team" };
 
-/** Plan, usage this period and upgrades (docs/02 §Plans and limits, M5.2). */
+/** Instance features; with the optional billing module also plan, usage and upgrades (M5.2). */
 export default async function BillingPage() {
   const b = await apiGet<BillingDto>("/api/billing");
   // the Slack app is optional on the server: show the card only when it is configured
@@ -30,6 +32,25 @@ export default async function BillingPage() {
     { allow404: true },
   );
   const fix = b.limits.fixPrs;
+  if (!b.billingEnabled) {
+    return (
+      <div className="space-y-6">
+        <div className="flex items-center gap-3">
+          <h1 className="text-2xl font-semibold">Instance</h1>
+          <Badge tone="green">Self-hosted — everything unlocked</Badge>
+        </div>
+        <Card title="Features">
+          <p className="text-sm text-slate-600">
+            No plans or limits: unlimited apps and fix pull requests, {b.limits.maxRetentionDays}
+            -day event history, Slack, monthly reports and self-attack. You have {b.usage.apps} app
+            {b.usage.apps === 1 ? "" : "s"} and {b.usage.fixPrsTotal} fix PR
+            {b.usage.fixPrsTotal === 1 ? "" : "s"} this month.
+          </p>
+        </Card>
+        {slack?.ok ? <SlackCard {...slack.data} /> : null}
+      </div>
+    );
+  }
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-3">

@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { ENV_VARS, INPUT_SNIPPET_MAX, RETENTION } from "@patchborn/shared";
+import { ENV_VARS, INPUT_SNIPPET_MAX, RETENTION, SELF_HOSTED_LIMITS } from "@patchborn/shared";
 import { describe, expect, it } from "vitest";
 import { DOCS, docBySlug } from "../lib/docs/content";
 import type { DocPage } from "../lib/docs/types";
@@ -42,8 +42,10 @@ describe("public docs reviewed against docs/09 (M5.4)", () => {
         .exec(docs09.replace(/\s+/g, " "))?.[1]
         ?.split(",")
         .map((s) => s.trim()) ?? [];
-    expect(list.length).toBeGreaterThan(5);
-    const sub = docBySlug("privacy")?.sections.find((s) => s.heading === "Subprocessors")?.body[0];
+    expect(list.length).toBeGreaterThan(4);
+    const sub = docBySlug("privacy")
+      ?.sections.find((s) => s.heading === "Third-party services")
+      ?.body.find((p) => typeof p === "object" && "list" in p);
     const names =
       sub && typeof sub === "object" && "list" in sub
         ? sub.list.map((l) => l.split(":")[0]?.replace(".io", ""))
@@ -53,9 +55,9 @@ describe("public docs reviewed against docs/09 (M5.4)", () => {
 
   it("quotes the real limits and retention periods", () => {
     expect(privacy).toContain(`at most ${INPUT_SNIPPET_MAX} characters`);
-    expect(privacy).toContain("7 days on Free, 30 on Pro, 90 on Team");
+    expect(privacy).toContain(`up to ${SELF_HOSTED_LIMITS.maxRetentionDays} days`);
     expect(privacy).toContain(`${RETENTION.fixOutputDays} days`);
-    expect(docs09).toMatch(/7\/30\/90 days by plan/);
+    expect(docs09).toMatch(/7 days by default, up to 90/);
   });
 
   it("mentions only real environment variables and has the four pages", () => {

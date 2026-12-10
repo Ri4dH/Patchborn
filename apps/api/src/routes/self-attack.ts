@@ -8,7 +8,7 @@ import {
   withOrg,
 } from "@patchborn/db";
 import { QUEUES } from "@patchborn/jobs";
-import { PLAN_LIMITS } from "@patchborn/shared";
+import { limitsFor } from "@patchborn/shared";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import type { ApiDeps } from "../app.js";
@@ -71,7 +71,10 @@ export function registerSelfAttackRoutes(app: FastifyInstance, deps: ApiDeps): v
           );
         if (!body.baseUrl)
           throw new ApiError("validation_failed", "A staging base URL is required.");
-        if (!PLAN_LIMITS[(await getOrgBilling(tx, p.orgId, now)).plan].selfAttack) {
+        if (
+          !limitsFor((await getOrgBilling(tx, p.orgId, now)).plan, deps.env.billingEnabled === true)
+            .selfAttack
+        ) {
           throw new ApiError("plan_limit", "Self-attack is part of the Pro and Team plans.");
         }
         if (!current?.enabled && !body.acknowledge) {

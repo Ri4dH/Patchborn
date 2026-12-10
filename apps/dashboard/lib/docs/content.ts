@@ -3,9 +3,9 @@ import {
   DEFAULT_ENDPOINT,
   ENV_VARS,
   INPUT_SNIPPET_MAX,
-  PLAN_LIMITS,
   RETENTION,
   SDK_PACKAGE_NAME,
+  SELF_HOSTED_LIMITS,
 } from "@patchborn/shared";
 import type { DocPage } from "./types";
 
@@ -144,7 +144,7 @@ export const DOCS: DocPage[] = [
         body: [
           {
             list: [
-              `Detections (redacted snippets): ${PLAN_LIMITS.free.maxRetentionDays} days on Free, ${PLAN_LIMITS.pro.maxRetentionDays} on Pro, ${PLAN_LIMITS.team.maxRetentionDays} on Team.`,
+              `Detections (redacted snippets): 7 days by default, configurable up to ${SELF_HOSTED_LIMITS.maxRetentionDays} days per app.`,
               "Client IP addresses are stored only as salted hashes.",
               `Fix outputs (the agent's analysis and patch): ${RETENTION.fixOutputDays} days.`,
               `Agent sessions, which held your repository checkout: deleted after ${RETENTION.agentSessionDays} days.`,
@@ -167,20 +167,20 @@ export const DOCS: DocPage[] = [
         ],
       },
       {
-        heading: "Subprocessors",
+        heading: "Third-party services",
         body: [
+          "All optional: each is off until the operator of this instance configures it.",
           {
             list: [
               "Anthropic: the fix agent (only with auto-fix enabled)",
-              "Neon: database",
-              "Fly.io: hosting",
-              "Stripe: billing",
+              "GitHub: repository access you grant through your GitHub App",
+              "Slack: alerts and buttons",
+              "Stripe: the optional billing module",
               "Resend: email",
               "Sentry: error reports, with request data removed",
-              "GitHub: repository access you grant through the GitHub App",
             ],
           },
-          `Report a security issue to security@${BRAND.domain}.`,
+          "Report a security issue privately through GitHub private vulnerability reporting (see SECURITY.md in the repository).",
         ],
       },
     ],

@@ -33,7 +33,11 @@ describe("notifications through the Slack app (M6.6)", () => {
       });
     });
     const api = new FakeSlackApi();
-    const deps = { ...workerDeps(t.db, new InMemoryJobQueue()), slackApp: { api, tokenKey: key } };
+    const deps = {
+      ...workerDeps(t.db, new InMemoryJobQueue()),
+      slackApp: { api, tokenKey: key },
+      billingEnabled: true,
+    };
     const job = { orgId: A.orgId, incidentId, kind: "incident_opened" as const };
     expect(await handleNotify(deps, job)).toMatchObject({ slack: false }); // free plan: no Slack
     await withOrg(t.db, A, (tx) => setOrgBilling(tx, A.orgId, { plan: "team" }));

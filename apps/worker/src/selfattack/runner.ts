@@ -18,9 +18,9 @@ import { type JobPayload, QUEUES } from "@patchborn/jobs";
 import {
   BRAND,
   deriveProbeKey,
+  limitsFor,
   newId,
   newProbeNonce,
-  PLAN_LIMITS,
   PROBE_HEADER,
   signProbe,
 } from "@patchborn/shared";
@@ -85,7 +85,12 @@ export async function handleSelfAttack(
     const settings = selfAttackSettingsOf(env);
     if (env.name !== "staging" || !env.baseUrl || !settings?.enabled)
       return "not an opted-in staging environment";
-    if (!PLAN_LIMITS[(await getOrgBilling(tx, job.orgId as string, deps.now())).plan].selfAttack)
+    if (
+      !limitsFor(
+        (await getOrgBilling(tx, job.orgId as string, deps.now())).plan,
+        deps.billingEnabled === true,
+      ).selfAttack
+    )
       return "plan does not include self-attack";
     if (await activeSelfAttackRun(tx, envId)) return "a run is already in progress";
     const last = await lastSelfAttackStart(tx, envId);

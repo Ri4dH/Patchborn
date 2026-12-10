@@ -37,7 +37,11 @@ beforeAll(async () => {
     db: t.db,
     jobs,
     signer: LocalKeySigner.fromPem("k1", generateSigningKey().privatePem),
-    env: { ipSaltSecret: "salt", probeKeySecret: "probe-secret-probe-secret-0000000" },
+    env: {
+      ipSaltSecret: "salt",
+      billingEnabled: true,
+      probeKeySecret: "probe-secret-probe-secret-0000000",
+    },
     dashboard: { sessions: fake, origin: ORIGIN },
   }));
 }, 180_000);

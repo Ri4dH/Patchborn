@@ -12,6 +12,11 @@ export const WorkerEnvSchema = z.object({
   SENTRY_DSN: z.string().optional(),
   GITHUB_APP_ID: z.string().optional(),
   GITHUB_APP_PRIVATE_KEY: z.string().optional(),
+  /** Local demo without accounts: recorded fixes and a local copy of the example app (ADR-0033). */
+  DEMO_MODE: z.enum(["true", "false"]).default("false"),
+  DEMO_REPO_DIR: z.string().default("/demo-repo"),
+  /** Plan limits on (true) or self-hosted / unlimited (false, default; ADR-0033). */
+  BILLING_ENABLED: z.enum(["true", "false"]).default("false"),
   /** Self-attack probe key secret (docs/08); must equal the API's. Unset → self-attack off. */
   PROBE_KEY_SECRET: z.string().min(32).optional(),
   /** Slack app bot-token key (same as the API's SLACK_TOKEN_KEY); with SLACK_CLIENT_ID/SECRET. */

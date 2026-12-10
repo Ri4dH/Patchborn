@@ -1,0 +1,38 @@
+diff --git a/src/routes/users.ts b/src/routes/users.ts
+index b663d8b..7fefee5 100644
+--- a/src/routes/users.ts
++++ b/src/routes/users.ts
+@@ -1,9 +1,13 @@
+ import type { Request, Response } from "express";
+ import { pgPool } from "../db.js";
+ 
+-/** VULNERABLE: SQL injection in ORDER BY (pg). `sort` is concatenated into the query. */
++/** Sort columns users may choose; anything else falls back to id. */
++const SORT_COLUMNS: Record<string, string> = { id: "id", name: "name" };
++
++/** Fixed: the sort column goes through an allowlist instead of into the SQL text. */
+ export async function getUsers(req: Request, res: Response): Promise<void> {
+-  const sort = typeof req.query.sort === "string" ? req.query.sort : "id";
+-  const result = await pgPool.query(`SELECT id, name FROM users ORDER BY ${sort}`);
++  const requested = typeof req.query.sort === "string" ? req.query.sort : "id";
++  const column = Object.hasOwn(SORT_COLUMNS, requested) ? SORT_COLUMNS[requested] : "id";
++  const result = await pgPool.query(`SELECT id, name FROM users ORDER BY ${column}`);
+   res.json(result.rows);
+ }
+diff --git a/test/users.replay.test.ts b/test/users.replay.test.ts
+new file mode 100644
+index 0000000..c76e751
+--- /dev/null
++++ b/test/users.replay.test.ts
+@@ -0,0 +1,11 @@
++import { expect, it, vi } from "vitest";
++
++const { query } = vi.hoisted(() => ({ query: vi.fn(async (_sql: string) => ({ rows: [] })) }));
++vi.mock("../src/db.js", () => ({ pgPool: { query }, mysqlPool: { query } }));
++const { getUsers } = await import("../src/routes/users.js");
++
++it("keeps the recorded ORDER BY payload out of the SQL text", async () => {
++  await getUsers({ query: { sort: "CAST((SELECT secret FROM api_keys LIMIT 1) AS int)" } } as never, { json: vi.fn() } as never);
++  expect(query.mock.calls[0]?.[0]).not.toContain("api_keys");
++  expect(query.mock.calls[0]?.[0]).toMatch(/ORDER BY id$/);
++});

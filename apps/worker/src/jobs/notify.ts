@@ -11,7 +11,7 @@ import {
   withSystem,
 } from "@patchborn/db";
 import type { JobPayload, QUEUES } from "@patchborn/jobs";
-import { PLAN_LIMITS } from "@patchborn/shared";
+import { limitsFor } from "@patchborn/shared";
 import { decryptSecret, incidentBlocks } from "@patchborn/slack";
 import type { WorkerDeps } from "../deps.js";
 import { slackTextFromEmail } from "../notify/slack.js";
@@ -59,7 +59,7 @@ export async function handleNotify(
 
   let slack = false;
   const hook = ctx.settings.notifications.slackWebhookUrl;
-  if (PLAN_LIMITS[ctx.plan].slack && fresh(ctx.lastSlack)) {
+  if (limitsFor(ctx.plan, deps.billingEnabled === true).slack && fresh(ctx.lastSlack)) {
     const msg = renderIncidentEmail(job.kind, ctx.incident, ctx.app.name, deps.dashboardOrigin, "");
     try {
       if (ctx.installation && deps.slackApp) {

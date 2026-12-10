@@ -67,4 +67,8 @@ describe("fix PR quota by plan (M5.2)", () => {
     // a period start in the future is ignored (calendar month), Team pools 100
     expect(await q.check(A.orgId, A.appId)).toBeNull();
   });
+
+  it("self-hosted (billing off): no fix PR quota (ADR-0033)", async () => {
+    expect(await new DbFixQuota(t.db, () => new Date(), false).check(A.orgId, A.appId)).toBeNull();
+  });
 });

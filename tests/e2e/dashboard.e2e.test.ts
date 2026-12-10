@@ -175,8 +175,9 @@ describe("dashboard pages (M3.6)", () => {
     const visitor = await fetch(`${ORIGIN}/`, { redirect: "manual" });
     expect(visitor.status).toBe(200);
     const html = await visitor.text();
-    expect(html).toContain("Start free");
-    expect(html).toContain("fix PR per month"); // Free plan limits come from PLAN_LIMITS
+    expect(html).toContain("Sign in");
+    expect(html).toContain("open-source project"); // no plan tiers (ADR-0033)
+    expect(html).not.toContain("per month");
     const member = await fetch(`${ORIGIN}/`, { headers: { cookie }, redirect: "manual" });
     expect(member.headers.get("location")).toContain("/apps");
   });
@@ -188,7 +189,7 @@ describe("dashboard pages (M3.6)", () => {
     expect(privacy.status).toBe(200);
     const html = await privacy.text();
     expect(html).toContain("never merge or deploy code");
-    expect(html).toContain("Subprocessors");
+    expect(html).toContain("Third-party services");
     expect((await fetch(`${ORIGIN}/docs/nope`, { redirect: "manual" })).status).toBe(404);
   });
 

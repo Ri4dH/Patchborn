@@ -13,6 +13,8 @@ export interface WorkerDeps {
   jobs: JobQueue;
   now: () => Date;
   email: EmailSender;
+  /** Plan limits on (BILLING_ENABLED=true); off/absent = self-hosted, unlimited (ADR-0033). */
+  billingEnabled?: boolean;
   /** Self-attack runner settings (docs/08); absent → self-attack jobs are skipped. */
   selfAttack?: SelfAttackOptions;
   /** Slack app (M6.6): posts messages with buttons; preferred over the webhook. */

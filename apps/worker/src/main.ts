@@ -8,6 +8,7 @@ import { HttpSlackApi } from "@patchborn/slack";
 import { consoleLog, type WorkerDeps } from "./deps.js";
 import { loadWorkerEnv } from "./env.js";
 import { loadFixAgentConfig } from "./fix/config.js";
+import { demoFixDeps } from "./fix/demo.js";
 import { DockerVerifier, HybridRunner } from "./fix/docker-verifier.js";
 import { ManagedAgentsRunner } from "./fix/managed-agents-runner.js";
 import { DbFixQuota } from "./fix/quota.js";
@@ -29,6 +30,7 @@ const deps: WorkerDeps = {
     : new LogEmailSender(),
   dashboardOrigin: env.DASHBOARD_ORIGIN,
   slack: new HttpSlackSender(),
+  billingEnabled: env.BILLING_ENABLED === "true",
   ...(env.SLACK_TOKEN_KEY && env.SLACK_CLIENT_ID && env.SLACK_CLIENT_SECRET
     ? {
         slackApp: {
@@ -69,9 +71,15 @@ if (fixConfig && github) {
         : new ManagedAgentsRunner(new Anthropic(), fixConfig),
     github,
     config: fixConfig,
-    quota: new DbFixQuota(db, () => new Date()),
+    quota: new DbFixQuota(db, () => new Date(), env.BILLING_ENABLED === "true"),
     sessionTimeoutMs: env.FIX_SESSION_TIMEOUT_MIN * 60_000,
   };
+}
+
+// demo mode: the whole fix pipeline with recorded fixes, no Anthropic or GitHub (ADR-0033)
+if (env.DEMO_MODE === "true") {
+  deps.fix = demoFixDeps(env.DEMO_REPO_DIR, "demo/vulnerable-express");
+  deps.log.warn("DEMO MODE: fixes are recorded, not written by an AI agent", {});
 }
 
 const report = initSentry(env.SENTRY_DSN, "worker", env.NODE_ENV);

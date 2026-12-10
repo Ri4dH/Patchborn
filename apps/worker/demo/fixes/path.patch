@@ -1,0 +1,38 @@
+diff --git a/src/routes/files.ts b/src/routes/files.ts
+index 2b7d1d1..857c1ea 100644
+--- a/src/routes/files.ts
++++ b/src/routes/files.ts
+@@ -3,10 +3,16 @@ import path from "node:path";
+ import type { NextFunction, Request, Response } from "express";
+ import { config } from "../config.js";
+ 
+-/** VULNERABLE: path traversal via fs.readFile. `name` may contain "../". */
++/** Fixed: the resolved path must stay inside the upload directory. */
+ export function getFile(req: Request, res: Response, next: NextFunction): void {
+   const name = typeof req.query.name === "string" ? req.query.name : "readme.txt";
+-  readFile(path.join(config.uploadDir, name), "utf8", (err, content) => {
++  const base = path.resolve(config.uploadDir);
++  const target = path.resolve(base, name);
++  if (name.includes("\0") || !target.startsWith(base + path.sep)) {
++    res.status(400).json({ error: "invalid file name" });
++    return;
++  }
++  readFile(target, "utf8", (err, content) => {
+     if (err) {
+       if ((err as NodeJS.ErrnoException).code === "ENOENT")
+         res.status(404).json({ error: "not found" });
+diff --git a/test/files.replay.test.ts b/test/files.replay.test.ts
+new file mode 100644
+index 0000000..52b17ff
+--- /dev/null
++++ b/test/files.replay.test.ts
+@@ -0,0 +1,9 @@
++import { expect, it, vi } from "vitest";
++import { getFile } from "../src/routes/files.js";
++
++it("rejects the recorded traversal payload", () => {
++  const res = { status: vi.fn().mockReturnThis(), json: vi.fn(), type: vi.fn().mockReturnThis(), send: vi.fn() };
++  getFile({ query: { name: "../private/canary.txt" } } as never, res as never, vi.fn());
++  expect(res.status).toHaveBeenCalledWith(400);
++  expect(res.send).not.toHaveBeenCalled();
++});

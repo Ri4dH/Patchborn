@@ -88,8 +88,10 @@ describe("monthly report (M5.3)", () => {
   });
 
   it("the monthly job snapshots reports only for plans that include them", async () => {
-    const deps = workerDeps(t.db, new InMemoryJobQueue());
+    const deps = { ...workerDeps(t.db, new InMemoryJobQueue()), billingEnabled: true };
     expect(await handleMonthlyReports(deps, { month })).toBe(0); // free plan
+    // self-hosted (billing off): every org gets reports
+    expect(await handleMonthlyReports({ ...deps, billingEnabled: false }, { month })).toBe(1);
     await withOrg(t.db, A, (tx) => setOrgBilling(tx, A.orgId, { plan: "pro" }));
     expect(await handleMonthlyReports(deps, { month })).toBe(1);
     const stored = await withOrg(t.db, A, (tx) => getMonthlyReport(tx, A.appId, month));

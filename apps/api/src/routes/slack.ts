@@ -11,7 +11,7 @@ import {
   withSystem,
   withUser,
 } from "@patchborn/db";
-import { PLAN_LIMITS } from "@patchborn/shared";
+import { limitsFor } from "@patchborn/shared";
 import {
   ACTIONS,
   BlockActions,
@@ -69,7 +69,7 @@ export function registerSlackRoutes(app: FastifyInstance, deps: ApiDeps): void {
       { orgId: p.orgId, userId: p.userId },
       async (tx) => (await getOrgBilling(tx, p.orgId, new Date(deps.now()))).plan,
     );
-    if (!PLAN_LIMITS[plan].slack)
+    if (!limitsFor(plan, deps.env.billingEnabled === true).slack)
       throw new ApiError("plan_limit", "The Slack app is part of the Team plan.");
     const state = signState(
       slack.stateSecret,

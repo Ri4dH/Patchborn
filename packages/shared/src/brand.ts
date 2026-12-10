@@ -31,3 +31,12 @@ export const ENV_VARS = {
 
 /** Opt-in for tests and evals that call paid APIs (Anthropic, GitHub); "1" enables them. */
 export const LIVE_AGENT_TESTS_ENV = `${BRAND.envPrefix}LIVE_AGENT_TESTS` as const;
+
+/**
+ * Sign-in of the local demo (`DEMO_MODE=true`, ADR-0033). Public on purpose: a demo instance
+ * is local-only and must never be exposed.
+ */
+export const DEMO_LOGIN = {
+  email: `demo@${BRAND.name.toLowerCase()}.local`,
+  password: `${BRAND.name.toLowerCase()}-demo`,
+} as const;

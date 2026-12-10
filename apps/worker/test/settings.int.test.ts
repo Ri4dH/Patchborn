@@ -98,7 +98,7 @@ describe("settings take effect in the worker (M5.5)", () => {
       updateAppSettings(tx, A.appId, { notifications: { email: true, slackWebhookUrl: HOOK } }),
     );
     const slack = new LogSlackSender();
-    const deps = { ...workerDeps(t.db, new InMemoryJobQueue()), slack };
+    const deps = { ...workerDeps(t.db, new InMemoryJobQueue()), slack, billingEnabled: true };
     const job = { orgId: A.orgId, incidentId: id, kind: "incident_opened" as const };
 
     expect(await handleNotify(deps, job)).toMatchObject({ slack: false }); // free plan

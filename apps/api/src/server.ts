@@ -6,10 +6,12 @@ import { PgBossJobQueue } from "@patchborn/jobs";
 import { HttpSlackApi } from "@patchborn/slack";
 import { buildApi } from "./app.js";
 import { BetterAuthSessions, createAuth } from "./auth.js";
+import { bootstrapDemo, demoEnvDefaults } from "./demo.js";
 import { loadApiEnv } from "./env.js";
 import { initSentry } from "./sentry.js";
 import { LocalKeySigner } from "./signing.js";
 
+const demoKey = demoEnvDefaults(process.env);
 const env = loadApiEnv(process.env);
 const { db, pool } = createDb(env.DATABASE_URL);
 const jobs = await PgBossJobQueue.start(env.DATABASE_URL);
@@ -43,6 +45,7 @@ const github =
       }
     : undefined;
 const billing =
+  env.BILLING_ENABLED &&
   env.STRIPE_SECRET_KEY &&
   env.STRIPE_WEBHOOK_SECRET &&
   env.STRIPE_PRICE_PRO &&
@@ -72,12 +75,15 @@ const slack =
         redirectUri: `${env.API_PUBLIC_URL}/slack/oauth/callback`,
       }
     : undefined;
+const signer = LocalKeySigner.fromPem(env.CONFIG_SIGNING_KID, env.CONFIG_SIGNING_KEY);
 const { app } = buildApi({
   db,
   jobs,
-  signer: LocalKeySigner.fromPem(env.CONFIG_SIGNING_KID, env.CONFIG_SIGNING_KEY),
+  signer,
   env: {
     ipSaltSecret: env.IP_SALT_SECRET,
+    billingEnabled: env.BILLING_ENABLED,
+    demoMode: env.DEMO_MODE,
     ...(env.PROBE_KEY_SECRET ? { probeKeySecret: env.PROBE_KEY_SECRET } : {}),
   },
   logger: true,
@@ -99,6 +105,15 @@ if (report) {
   });
 }
 
+if (env.DEMO_MODE) {
+  await bootstrapDemo(db, auth, env.DEMO_DIR, {
+    kid: env.CONFIG_SIGNING_KID,
+    base64: demoKey.publicKeyBase64 ?? signer.publicKeyBase64(),
+  });
+  app.log.warn(
+    "DEMO MODE: public demo login, generated secrets, recorded fixes. Never expose this instance.",
+  );
+}
 await app.listen({ host: env.HOST, port: env.PORT });
 
 async function shutdown(): Promise<void> {

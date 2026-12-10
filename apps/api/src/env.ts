@@ -39,7 +39,22 @@ export const ApiEnvSchema = z.object({
   GITHUB_WEBHOOK_SECRET: z.string().optional(),
   /** Signs the GitHub install round-trip state (≥ 32 chars). */
   GITHUB_STATE_SECRET: z.string().min(32).optional(),
-  /** Stripe Billing (docs/06); all four or none. Prices from `stripe:setup`. */
+  /**
+   * Local demo without accounts (docker compose, ADR-0033): generated secrets, a demo user,
+   * recorded fixes. Never expose a demo instance.
+   */
+  DEMO_MODE: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((v) => v === "true"),
+  /** Where the demo writes the SDK token and config public key for the example app. */
+  DEMO_DIR: z.string().default("/demo"),
+  /** Plan limits + Stripe. Off (default) = self-hosted, everything unlocked (ADR-0033). */
+  BILLING_ENABLED: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((v) => v === "true"),
+  /** Stripe Billing (docs/06); all four or none, used only with BILLING_ENABLED=true. */
   STRIPE_SECRET_KEY: z.string().optional(),
   STRIPE_WEBHOOK_SECRET: z.string().optional(),
   STRIPE_PRICE_PRO: z.string().optional(),
@@ -66,7 +81,7 @@ export function loadApiEnv(env: NodeJS.ProcessEnv): ApiEnvVars {
     const lines = r.error.issues.map((i) => `  ${i.path.join(".")}: ${i.message}`);
     throw new Error(`invalid API environment:\n${lines.join("\n")}`);
   }
-  if (r.data.NODE_ENV === "production" && r.data.AUTH_ALLOW_PASSWORD) {
+  if (r.data.NODE_ENV === "production" && r.data.AUTH_ALLOW_PASSWORD && !r.data.DEMO_MODE) {
     throw new Error("AUTH_ALLOW_PASSWORD must not be enabled in production");
   }
   return r.data;

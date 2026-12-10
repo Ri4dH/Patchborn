@@ -11,7 +11,13 @@ function upgradeTo(test: (p: Plan) => boolean): string {
 }
 
 /** 402 plan_limit unless the org's plan allows one more app (docs/06 §Plan enforcement). */
-export async function assertCanCreateApp(tx: Tx, orgId: string, now: Date): Promise<void> {
+export async function assertCanCreateApp(
+  tx: Tx,
+  orgId: string,
+  now: Date,
+  billingEnabled: boolean,
+): Promise<void> {
+  if (!billingEnabled) return; // self-hosted: no limits (ADR-0033)
   const { plan } = await getOrgBilling(tx, orgId, now);
   const max = PLAN_LIMITS[plan].maxApps;
   if (max !== null && (await countApps(tx, orgId)) >= max) {
@@ -28,7 +34,9 @@ export async function assertSettingsAllowed(
   orgId: string,
   patch: AppSettingsPatch,
   now: Date,
+  billingEnabled: boolean,
 ): Promise<void> {
+  if (!billingEnabled) return; // self-hosted: no limits (ADR-0033)
   const { plan } = await getOrgBilling(tx, orgId, now);
   const limits = PLAN_LIMITS[plan];
   if (patch.retentionDays !== undefined && patch.retentionDays > limits.maxRetentionDays) {

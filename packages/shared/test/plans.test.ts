@@ -35,4 +35,17 @@ describe("plans (docs/02 §Plans and limits)", () => {
       "2026-12-01T00:00:00.000Z",
     );
   });
+
+  it("self-hosted (billing off) unlocks everything (ADR-0033)", async () => {
+    const { limitsFor, SELF_HOSTED_LIMITS } = await import("../src/plans.js");
+    expect(limitsFor("free", false)).toBe(SELF_HOSTED_LIMITS);
+    expect(SELF_HOSTED_LIMITS).toMatchObject({
+      maxApps: null,
+      fixPrs: { limit: null },
+      slack: true,
+      selfAttack: true,
+      monthlyReport: true,
+    });
+    expect(limitsFor("free", true)).toBe(PLAN_LIMITS.free);
+  });
 });

@@ -6,7 +6,7 @@ import {
   withOrg,
 } from "@patchborn/db";
 import { reportPdf } from "@patchborn/reports";
-import { PLAN_LIMITS } from "@patchborn/shared";
+import { limitsFor } from "@patchborn/shared";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import type { ApiDeps } from "../app.js";
@@ -33,7 +33,7 @@ export function registerReportRoutes(app: FastifyInstance, deps: ApiDeps): void 
     const report = await withOrg(deps.db, { orgId: p.orgId, userId: p.userId }, async (tx) => {
       await getApp(tx, appId); // 404 for other orgs' apps
       const { plan } = await getOrgBilling(tx, p.orgId, now);
-      if (!PLAN_LIMITS[plan].monthlyReport)
+      if (!limitsFor(plan, deps.env.billingEnabled === true).monthlyReport)
         throw new ApiError("plan_limit", "Monthly reports are part of the Pro and Team plans.");
       return (
         (await getMonthlyReport(tx, appId, month)) ??

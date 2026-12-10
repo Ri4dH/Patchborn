@@ -24,7 +24,7 @@ beforeAll(async () => {
     db: t.db,
     jobs: new InMemoryJobQueue(),
     signer: LocalKeySigner.fromPem("k1", generateSigningKey().privatePem),
-    env: { ipSaltSecret: "salt" },
+    env: { ipSaltSecret: "salt", billingEnabled: true },
     dashboard: { sessions: fake, origin: ORIGIN },
   }));
 }, 180_000);

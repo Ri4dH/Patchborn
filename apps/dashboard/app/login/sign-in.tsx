@@ -4,7 +4,14 @@ import { useState } from "react";
 import { Button } from "@/components/ui";
 import { mutate } from "@/lib/client-api";
 
-export function SignIn({ allowPassword }: { allowPassword: boolean }) {
+export function SignIn({
+  allowPassword,
+  demo,
+}: {
+  allowPassword: boolean;
+  /** Demo instance (ADR-0033): one-click sign-in with the public demo login. */
+  demo: { email: string; password: string } | null;
+}) {
   const [error, setError] = useState<string | null>(null);
   async function github() {
     try {
@@ -17,16 +24,27 @@ export function SignIn({ allowPassword }: { allowPassword: boolean }) {
       setError((e as Error).message);
     }
   }
-  async function password(form: FormData) {
+  async function signInWith(email: unknown, pass: unknown) {
     try {
-      await mutate("/api/auth/sign-in/email", "POST", {
-        email: form.get("email"),
-        password: form.get("password"),
-      });
+      await mutate("/api/auth/sign-in/email", "POST", { email, password: pass });
       window.location.href = "/apps";
     } catch (e) {
       setError((e as Error).message);
     }
+  }
+  const password = (form: FormData) => signInWith(form.get("email"), form.get("password"));
+  if (demo) {
+    return (
+      <div className="space-y-4">
+        <Button className="w-full" onClick={() => void signInWith(demo.email, demo.password)}>
+          Open the demo
+        </Button>
+        <p className="text-xs text-slate-500">
+          Local demo instance: no accounts, recorded fixes. Never expose it to a network.
+        </p>
+        {error ? <p className="text-sm text-red-700">{error}</p> : null}
+      </div>
+    );
   }
   return (
     <div className="space-y-4">

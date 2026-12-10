@@ -1,0 +1,41 @@
+diff --git a/src/routes/convert.ts b/src/routes/convert.ts
+index 5eb30a7..f760fb1 100644
+--- a/src/routes/convert.ts
++++ b/src/routes/convert.ts
+@@ -1,12 +1,19 @@
+-import { exec } from "node:child_process";
++import { execFile } from "node:child_process";
+ import type { NextFunction, Request, Response } from "express";
+ import { config } from "../config.js";
+ 
+-/** VULNERABLE: shell injection via exec. `name` from the JSON body reaches a shell. */
++/** File names this endpoint accepts: no paths, no shell syntax. */
++const SAFE_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,100}$/;
++
++/** Fixed: no shell; the name is validated and passed as an argument after "--". */
+ export function convertFile(req: Request, res: Response, next: NextFunction): void {
+   const body = req.body as { name?: unknown };
+   const name = typeof body.name === "string" ? body.name : "readme.txt";
+-  exec(`file --brief ${name}`, { cwd: config.uploadDir }, (err, stdout) => {
++  if (!SAFE_NAME.test(name)) {
++    res.status(400).json({ error: "invalid file name" });
++    return;
++  }
++  execFile("file", ["--brief", "--", name], { cwd: config.uploadDir }, (err, stdout) => {
+     if (err) {
+       next(err);
+       return;
+diff --git a/test/convert.replay.test.ts b/test/convert.replay.test.ts
+new file mode 100644
+index 0000000..29673f7
+--- /dev/null
++++ b/test/convert.replay.test.ts
+@@ -0,0 +1,8 @@
++import { expect, it, vi } from "vitest";
++import { convertFile } from "../src/routes/convert.js";
++
++it("rejects the recorded command-chaining payload", () => {
++  const res = { status: vi.fn().mockReturnThis(), json: vi.fn() };
++  convertFile({ body: { name: "readme.txt; echo pwned-$((6*7))" } } as never, res as never, vi.fn());
++  expect(res.status).toHaveBeenCalledWith(400);
++});

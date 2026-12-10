@@ -1,0 +1,57 @@
+{
+  "sql-orderby": {
+    "appFrameFile": "src/routes/users.ts",
+    "detector": "sql_injection",
+    "testFile": "test/users.replay.test.ts",
+    "report": {
+      "summary": "The sort parameter was concatenated into ORDER BY.",
+      "rootCause": "User input reached SQL as an identifier, which parameters cannot bind.",
+      "fixDescription": "Sort columns go through an allowlist; unknown values fall back to id.",
+      "safePattern": "Allowlist for identifiers"
+    }
+  },
+  "sql-where": {
+    "appFrameFile": "src/routes/products.ts",
+    "detector": "sql_injection",
+    "testFile": "test/products.replay.test.ts",
+    "report": {
+      "summary": "The id parameter was concatenated into a WHERE clause.",
+      "rootCause": "String-built SQL let request text change the query.",
+      "fixDescription": "The id is passed as a bound parameter (mysql2 `?`).",
+      "safePattern": "Parameterized queries"
+    }
+  },
+  "shell": {
+    "appFrameFile": "src/routes/convert.ts",
+    "detector": "shell_injection",
+    "testFile": "test/convert.replay.test.ts",
+    "report": {
+      "summary": "The file name from the JSON body reached a shell command line.",
+      "rootCause": "exec() runs a shell, so `;` started a second command.",
+      "fixDescription": "execFile with an argument array after `--`, and a strict file-name check.",
+      "safePattern": "execFile with argv"
+    }
+  },
+  "path": {
+    "appFrameFile": "src/routes/files.ts",
+    "detector": "path_traversal",
+    "testFile": "test/files.replay.test.ts",
+    "report": {
+      "summary": "The name query parameter could leave the upload directory with `../`.",
+      "rootCause": "path.join keeps `..` segments, so the joined path escaped its base.",
+      "fixDescription": "Resolve the path and require it to stay under the upload directory.",
+      "safePattern": "Resolve + prefix check"
+    }
+  },
+  "ssrf": {
+    "appFrameFile": "src/routes/preview.ts",
+    "detector": "ssrf",
+    "testFile": "test/preview.replay.test.ts",
+    "report": {
+      "summary": "The preview endpoint fetched any URL, including the cloud metadata service.",
+      "rootCause": "A user-controlled URL reached fetch() with no host check.",
+      "fixDescription": "Resolve the host and refuse internal addresses; refuse redirects.",
+      "safePattern": "URL host check"
+    }
+  }
+}

@@ -1,22 +1,8 @@
-import { BRAND, PLAN_LIMITS, type Plan, SDK_PACKAGE_NAME } from "@patchborn/shared";
+import { BRAND, SDK_PACKAGE_NAME } from "@patchborn/shared";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Card, Code } from "@/components/ui";
-
-const PLAN_NAME: Record<Plan, string> = { free: "Free", pro: "Pro", team: "Team" };
-
-function planLines(p: Plan): string[] {
-  const l = PLAN_LIMITS[p];
-  return [
-    l.maxApps === null ? "Apps billed per app" : `${l.maxApps} app${l.maxApps === 1 ? "" : "s"}`,
-    "Detection, blocking and virtual patches",
-    `${l.fixPrs.limit} fix PR${l.fixPrs.limit === 1 ? "" : "s"} per ${l.fixPrs.per === "app" ? "app per " : ""}month`,
-    `${l.maxRetentionDays}-day history`,
-    ...(l.monthlyReport ? ["Monthly security report"] : []),
-    ...(l.slack ? ["Slack alerts"] : []),
-  ];
-}
 
 /** Public landing page for signed-out visitors; signed-in users go to their apps (M5.7). */
 export default async function Home() {
@@ -35,7 +21,7 @@ export default async function Home() {
         </p>
         <div className="flex gap-3">
           <Link href="/login" className="rounded-md bg-brand px-4 py-2 font-medium text-white">
-            Start free
+            Sign in
           </Link>
           <Link href="/docs/quickstart" className="rounded-md border px-4 py-2 font-medium">
             Read the quickstart
@@ -55,28 +41,18 @@ export default async function Home() {
         <Card title="3. A fix arrives as a PR">
           <p className="text-sm text-slate-600">
             The code path stays blocked by a virtual patch until your fix is deployed and the route
-            has been quiet. We never merge or deploy.
+            has been quiet. It never merges or deploys.
           </p>
         </Card>
       </section>
-      <section className="space-y-4">
-        <h2 className="text-2xl font-semibold">Plans</h2>
-        <div className="grid gap-4 md:grid-cols-3">
-          {(Object.keys(PLAN_LIMITS) as Plan[]).map((p) => (
-            <Card key={p} title={PLAN_NAME[p]}>
-              <ul className="list-disc space-y-1 pl-5 text-sm">
-                {planLines(p).map((l) => (
-                  <li key={l}>{l}</li>
-                ))}
-              </ul>
-            </Card>
-          ))}
-        </div>
+      <section className="space-y-2">
+        <h2 className="text-2xl font-semibold">Open source</h2>
         <p className="text-sm text-slate-600">
-          Protection never depends on your plan or a payment: if billing lapses, blocking keeps
-          working.{" "}
+          {BRAND.name} is an experimental open-source project (MIT). A self-hosted install has every
+          feature unlocked. It is not production-hardened; read the security model before you rely
+          on it.{" "}
           <Link className="underline" href="/docs/privacy">
-            Privacy and safety commitments
+            What data leaves your app
           </Link>
         </p>
       </section>
