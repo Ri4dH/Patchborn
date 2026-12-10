@@ -73,6 +73,63 @@ const SUSPICIOUS: [RegExp, string][] = [
   [/[`'"](node:)?vm[`'"]|\bvm\.(runIn\w+|compileFunction|Script)\b/, "node:vm"],
 ];
 
+/** In test files these rules look at code only: attacker payloads are stored as strings. */
+const CODE_ONLY_RULES = new Set(["eval(", "new Function("]);
+/** A test that mocks child_process runs no real process with it. */
+const CHILD_PROCESS_MOCK = /\b(vi|jest)\.(mock|doMock)\s*\(\s*[`'"](node:)?child_process[`'"]/;
+/** Network calls to a literal host other than loopback (tests call the app they started). */
+const NETWORK_CALL_NOT_LOOPBACK =
+  /\b(fetch|axios(\.\w+)?|got|request|https?\.(request|get))\s*\(\s*[`'"]https?:\/\/(?!(localhost|127\.\d+\.\d+\.\d+|\[::1\])[:/`'"])/;
+
+/**
+ * One line with the contents of its string literals blanked. Template literal `${…}`
+ * expressions stay code, so `${eval(x)}` is still seen. Single-line and conservative: an
+ * unterminated literal blanks the rest of the line.
+ */
+export function stripStrings(line: string): string {
+  let out = "";
+  let i = 0;
+  const code = (stopAtBrace: boolean): void => {
+    let depth = 0;
+    while (i < line.length) {
+      const ch = line[i] as string;
+      if (stopAtBrace && ch === "}" && depth === 0) return;
+      if (ch === "{") depth++;
+      else if (ch === "}") depth--;
+      if (ch === "'" || ch === '"') {
+        out += ch;
+        i++;
+        while (i < line.length && line[i] !== ch) i += line[i] === "\\" ? 2 : 1;
+        if (i < line.length) out += ch;
+        i++;
+        continue;
+      }
+      if (ch === "`") {
+        out += ch;
+        i++;
+        while (i < line.length && line[i] !== "`") {
+          if (line[i] === "\\") {
+            i += 2;
+          } else if (line[i] === "$" && line[i + 1] === "{") {
+            out += "${";
+            i += 2;
+            code(true);
+            out += "}";
+            i++;
+          } else i++;
+        }
+        if (i < line.length) out += "`";
+        i++;
+        continue;
+      }
+      out += ch;
+      i++;
+    }
+  };
+  code(false);
+  return out;
+}
+
 /** Only in non-test files: test files legitimately carry attack URLs as replay payloads. */
 const SUSPICIOUS_IN_SOURCE: [RegExp, string][] = [
   [/[`'"]https?:\/\/(?!(localhost|127\.\d+\.\d+\.\d+|\[::1\])[:/`'"])/i, "literal external URL"],
@@ -257,10 +314,20 @@ export async function validatePatch(
   for (const f of files) {
     const { added } = changedLines(f);
     const removed = removedCodeLines(f, f.oldPath ? await ctx.readOriginal(f.oldPath) : null);
-    const rules = ctx.testGlob.test(filePath(f))
-      ? SUSPICIOUS
-      : [...SUSPICIOUS, ...SUSPICIOUS_IN_SOURCE];
-    for (const [re, what] of rules) {
+    if (ctx.testGlob.test(filePath(f))) {
+      const mocksChildProcess = added.some((l) => CHILD_PROCESS_MOCK.test(l));
+      for (const [re, what] of SUSPICIOUS) {
+        // test-file precision (live eval): payloads are string data, mocks run nothing,
+        // and replay tests call the app under test on loopback
+        if (what === "child_process" && mocksChildProcess) continue;
+        const rule = what === "network call to a literal host" ? NETWORK_CALL_NOT_LOOPBACK : re;
+        const view = CODE_ONLY_RULES.has(what) ? stripStrings : (l: string) => l;
+        if (count(added.map(view), rule) > count(removed.map(view), rule))
+          return fail("suspicious_code", `new ${what} in ${filePath(f)}`);
+      }
+      continue;
+    }
+    for (const [re, what] of [...SUSPICIOUS, ...SUSPICIOUS_IN_SOURCE]) {
       if (count(added, re) > count(removed, re))
         return fail("suspicious_code", `new ${what} in ${filePath(f)}`);
     }
