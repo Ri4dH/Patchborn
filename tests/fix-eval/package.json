@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "description": "Fix-agent evaluation harness and dataset (docs/11 §Fix-agent evaluation)",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",

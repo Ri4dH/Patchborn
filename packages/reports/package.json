@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "description": "Monthly report rendering: text sections and a dependency-free PDF writer (docs/02 F5)",
+  "license": "MIT",
   "type": "module",
   "exports": {
     ".": {

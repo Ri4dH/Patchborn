@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "description": "Fastify API: SDK ingest, dashboard API, webhooks (docs/06)",
+  "license": "MIT",
   "type": "module",
   "exports": {
     ".": {
@@ -28,6 +29,7 @@
     "@patchborn/slack": "workspace:*",
     "@sentry/node": "11.24.0",
     "better-auth": "1.7.30",
+    "drizzle-orm": "0.45.4",
     "fastify": "5.12.8",
     "zod": "4.6.7"
   },

@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "description": "GitHub App client (Octokit), webhook verification and payload schemas (docs/06, docs/07)",
+  "license": "MIT",
   "type": "module",
   "exports": {
     ".": {

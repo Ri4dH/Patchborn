@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "description": "End-to-end protection tests and exploit scripts (docs/11)",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",

@@ -1,5 +1,6 @@
 {
   "name": "compat-next-fixture",
   "private": true,
+  "license": "MIT",
   "type": "module"
 }

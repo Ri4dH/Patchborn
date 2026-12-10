@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "description": "Slack app: OAuth, signed interactivity, Block Kit messages, token encryption (M6.6)",
+  "license": "MIT",
   "type": "module",
   "exports": {
     ".": {

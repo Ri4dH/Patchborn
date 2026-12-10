@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "description": "Drizzle schema, migrations, RLS policies, event store and repositories (docs/06)",
+  "license": "MIT",
   "type": "module",
   "exports": {
     ".": {
