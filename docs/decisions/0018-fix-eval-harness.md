@@ -29,7 +29,7 @@ which are not available while building.
   adversarial failure.
 - jest 30.5.2 and mocha 12.0.3 are dev dependencies of `tests/fix-eval` only, so case
   suites run offline. `@parcel/watcher` (pulled in by jest) is added to `allowBuilds: false`.
-- Case repos are pushed to a GitHub org by the founder (`eval:push`, using their `gh` login),
+- Case repos are pushed to a GitHub org by the maintainer (`eval:push`, using their `gh` login),
   because Managed Agents mounts real repositories. `package-lock.json` is generated at push
   time, not stored in the dataset.
 

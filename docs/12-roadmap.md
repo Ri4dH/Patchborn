@@ -1,7 +1,7 @@
 # 12 — Roadmap and Task Breakdown
 
-Solo-founder pace with a coding agent. Durations are estimates. Each milestone ends with a
-demoable state. Do tasks in order; each task lists acceptance criteria (AC).
+Built with a coding agent (Claude Code) from these design docs. Durations are estimates. Each
+milestone ends with a demoable state; the build log is in `docs/build-log/`. Do tasks in order; each task lists acceptance criteria (AC).
 
 ---
 
@@ -84,7 +84,7 @@ merge → deploy → incident resolves, virtual patch lifts.
 | M5.4 | Docs site: quickstart, how detection works, privacy commitments, FAQ | Reviewed against `docs/09` commitments |
 | M5.5 | Settings: modes, auto-shield, auto-fix opt-in consent, allowlists, Slack | All settings change SDK behavior within 60 s |
 | M5.6 | Security hardening pass (`docs/09` checklist), Patchborn protects its own API | Checklist complete; pen-test of own app with self-attack later |
-| M5.7 | Public launch: free tier on, Hacker News / Product Hunt | — |
+| M5.7 | Public release prep (open source) | — |
 
 ## M6 — Expansion (weeks 14–20)
 
@@ -103,11 +103,11 @@ customers needing code to stay in their cloud; Python SDK (FastAPI/Django); GitL
 
 ---
 
-## Launch criteria (all must hold)
+## Production-readiness criteria (not met yet; see README §Status)
 - [ ] 0 known fail-open violations; fuzzing of all wrappers for 24h without host crash
 - [ ] Benchmarks within budget on the compat matrix
 - [ ] Benign corpus precision 100%; attack corpus recall 100% for supported classes
 - [ ] Fix-agent true-fix rate ≥ 60% on eval set; 0 adversarial failures
 - [ ] RLS cross-tenant tests green; secrets in KMS; webhook signatures verified
 - [ ] Kill switch tested in production
-- [ ] Privacy policy, DPA, subprocessor list published
+- [ ] Data-handling notes published for operators (docs/09)

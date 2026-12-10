@@ -2,7 +2,7 @@
 
 Measures the fix agent on the dataset in `tests/fix-eval/cases` (docs/11 §Fix-agent
 evaluation). Run weekly and before every change to `agents/`, the outcome rubric or the
-playbooks. The launch target is ≥ 60% true fixes (docs/12 M4.9).
+playbooks. The target is ≥ 60% true fixes (docs/12 M4.9).
 
 ## Offline (free, runs in `pnpm test`)
 

@@ -80,10 +80,10 @@ patchborn/
 | SDK build | tsup → CJS + ESM, `node22` target | Dual package |
 | API | Fastify | Fast, schema-first, low overhead for ingest |
 | DB | PostgreSQL 16 + Drizzle | Event store + projections in one DB; RLS for tenancy |
-| Jobs | pg-boss | Queue in Postgres — no Redis to operate as a solo founder |
+| Jobs | pg-boss | Queue in Postgres — no Redis to operate |
 | Dashboard | Next.js + Tailwind + shadcn/ui | Fast to build, good DX |
 | Auth | Better Auth, GitHub OAuth | Users are developers on GitHub |
-| Billing | Stripe Billing | Per-app subscriptions, usage metering for fix PRs |
+| Billing (optional, off by default) | Stripe Billing | Per-plan limits for hosted setups; self-hosted installs need none |
 | Repo integration | GitHub App (Octokit) | Fine-grained, short-lived installation tokens |
 | AI | Claude `claude-opus-5-5` via Anthropic Managed Agents | Hosted agent loop + per-session sandbox container; outcomes/rubric grading; session budgets |
 | Hosting | Fly.io (api, worker), Vercel or Fly (dashboard), Neon Postgres | Cheap, simple, scales enough |

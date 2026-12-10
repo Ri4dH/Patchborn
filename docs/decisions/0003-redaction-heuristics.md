@@ -1,6 +1,6 @@
 # ADR-0003: Redaction heuristics and named credential formats
 
-- Status: accepted (approved by the founder, 2026-12-08)
+- Status: accepted (approved by the maintainer, 2026-12-08)
 - Date: 2026-12-08
 
 ## Context

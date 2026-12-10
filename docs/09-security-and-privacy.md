@@ -23,7 +23,7 @@ high-value target. Security of the product is a feature.
 
 | Data | Where | Retention | Notes |
 |------|-------|-----------|-------|
-| Detection snippets (redacted) | `detections` | 7/30/90 days by plan | Partitioned; dropped by job |
+| Detection snippets (redacted) | `detections` | 7 days by default, up to 90 (per-app setting; plan caps only with billing) | Partitioned; dropped by job |
 | Incidents, events | `domain_events`, projections | Life of account + 30 days | Contains redacted evidence only |
 | Instance metadata | `instances` | 30 days after last heartbeat | Hostnames hashed |
 | Route templates + param names | `routes` | Life of app | Never values |
@@ -55,11 +55,17 @@ high-value target. Security of the product is a feature.
 - Admin endpoints (kill switch, plan overrides) require owner role + re-auth; every use is a
   domain event with actor.
 
-## Compliance roadmap
-- Launch: privacy policy, DPA template, subprocessor list (Anthropic, Neon, Fly, Stripe,
-  Resend, Sentry, GitHub).
-- 6–12 months: SOC 2 Type I via Vanta or Drata, then Type II.
-- Responsible disclosure: `security.txt`, security@ mailbox, simple bounty.
+## Third-party services an instance can use
+All optional except the database; each is off until configured: subprocessor list
+(Anthropic, GitHub, Slack, Stripe, Resend, Sentry).
+- Anthropic: the fix agent (only with auto-fix enabled and consent recorded).
+- GitHub: repository access you grant through your GitHub App.
+- Slack: alerts and buttons. Stripe: the optional billing module. Resend: email. Sentry:
+  error reports with request data removed.
+
+## Responsible disclosure
+Report vulnerabilities privately through GitHub's private vulnerability reporting
+(`SECURITY.md`). `/.well-known/security.txt` points there.
 
 ## Customer-facing commitments (docs page)
 1. The SDK fails open and has a kill switch (`PATCHBORN_DISABLE=true`).

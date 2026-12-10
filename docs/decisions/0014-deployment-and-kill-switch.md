@@ -5,7 +5,7 @@
 
 ## Context
 M3.8 asks for staging + production on Fly.io and Neon, Sentry, and a global kill switch
-that turns SDKs off within 60 s. The founder's rule is that no cloud resources are created
+that turns SDKs off within 60 s. The maintainer's rule is that no cloud resources are created
 by the build; docs/09 requires admin actions to need owner role + re-auth and to be audited.
 
 ## Decision
@@ -29,5 +29,5 @@ by the build; docs/09 requires admin actions to need owner role + re-auth and to
   switch within 60 s (e2e test).
 
 ## Consequences
-- Going live is a sequence of `fly`/Neon/GitHub/Resend/Sentry steps for the founder (final
+- Going live is a sequence of `fly`/Neon/GitHub/Resend/Sentry steps for the maintainer (final
   report checklist); the repo needs no changes for it.

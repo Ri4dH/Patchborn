@@ -37,4 +37,4 @@ interface. Implementing it (M4.3, with the `claude-api` skill and the installed
 ## Consequences
 - The live run against a real repository (M4.3 AC) needs an Anthropic workspace, applied
   agents and a GitHub App installation; it is gated behind `PATCHBORN_LIVE_AGENT_TESTS=1`
-  and listed in the go-live checklist.
+  and listed in the self-hosting guide (docs/self-hosting.md).

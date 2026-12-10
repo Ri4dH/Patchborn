@@ -1,15 +1,16 @@
 # Patchborn — Instructions for Coding Agents
 
-> **Product name: Patchborn.** Chosen 2026-12-08; the founder's USPTO search showed no
-> conflicting marks. Keep the name, npm scope (`@patchborn`), domain (`patchborn.io`),
-> env prefix (`PATCHBORN_`) and token prefix (`pb_live_` / `pb_test_`) in one constant
-> file (`packages/shared/src/brand.ts`); never hard-code them elsewhere.
+> **Name: Patchborn**, an open-source project (MIT). Keep the name, npm scope (`@patchborn`),
+> domain (`patchborn.io`, a placeholder), env prefix (`PATCHBORN_`) and token prefix
+> (`pb_live_` / `pb_test_`) in one constant file (`packages/shared/src/brand.ts`); never
+> hard-code them elsewhere.
 
 ## What you are building
 
-Patchborn is a **self-defending application security product** for Node.js web apps:
+Patchborn is an experimental, open-source **self-defending application security system**
+for Node.js web apps:
 
-1. A one-line **SDK** runs inside the customer's app, detects attacks at the exact
+1. A one-line **SDK** runs inside the app, detects attacks at the exact
    dangerous call (SQL query, shell command, file read, outbound request) and blocks them.
 2. A **cloud platform** collects detections, groups them into incidents, and shows them
    in a dashboard.
@@ -18,8 +19,9 @@ Patchborn is a **self-defending application security product** for Node.js web a
 4. **Virtual patches** keep the vulnerable code path blocked until the fix is merged and
    deployed, then lift automatically.
 
-The loop — **attack → block → fix PR → verify → lift block** — is the product. Everything
-else supports it.
+The loop — **attack → block → fix PR → verify → lift block** — is the point. Everything
+else supports it. Self-hosted installs have no plan limits; billing is an optional module
+(`BILLING_ENABLED`, off by default).
 
 ## Read the docs in this order
 

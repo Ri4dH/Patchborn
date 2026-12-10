@@ -224,7 +224,7 @@ verification to a deterministic self-hosted runner (M7).
 ## Cost model (estimate, verify with real runs)
 Per attempt: session runtime + tokens for a medium repo, typically a few dollars at
 `claude-opus-5-5` pricing ($4 / $20 per MTok). Track `cost_usd` per attempt; alert if p90 >
-$6. Plan pricing assumes ≤ 20 fix PRs/app/month on Pro.
+$6. Budgets per session (`FIX_BUDGET_USD`, `VERIFY_BUDGET_USD`) cap every run.
 
 ## Data handling
 - Repo content is only mounted for the session; outputs downloaded then the session and

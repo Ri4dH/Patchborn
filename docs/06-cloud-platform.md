@@ -109,7 +109,7 @@ Rate limits per token: heartbeat 2/min/instance, events 60 req/min; excess → `
 - `/webhooks/github` — verify `X-Hub-Signature-256`. Handle `installation`,
   `installation_repositories`, `pull_request` (`closed` merged / not merged), `push` to
   default branch (to know merge commits reached the branch).
-- `/webhooks/stripe` — verify signature. Handle subscription created/updated/deleted,
+- `/webhooks/stripe` (only with the optional billing module) — verify signature. Handle subscription created/updated/deleted,
   invoice paid/failed → `orgs.plan`.
 
 All webhook handlers are idempotent (store delivery ID in `webhook_deliveries`).
@@ -134,7 +134,7 @@ Per environment, derived from `apps.settings` + active `virtual_patches`:
 | `retention` | cron daily | drop old detection partitions, delete expired agent sessions/files |
 | `selfattack.run` | schedule (M6) | `docs/08` |
 
-## Plan enforcement
+## Plan enforcement (only with `BILLING_ENABLED=true`; self-hosted installs have no limits)
 Checked in the worker and API (never in the SDK): fix PR quota (count `fix_attempts` with
 PR opened this billing period), app count, retention, Slack, self-attack. Over quota →
 incident gets `needs_human` with reason `quota_exceeded` and an upgrade CTA.
@@ -152,7 +152,7 @@ incident gets `needs_human` with reason `quota_exceeded` and an upgrade CTA.
 ## Observability
 - Metrics: ingest rate, rejected events, grouping latency, fix pipeline duration and
   success rate, cost per fix, PR merge rate, SDK internal error counters (from heartbeats).
-- Alert (to founder): ingest 5xx > 1%, fix success rate < 50% over 24h, any SDK
+- Alert (to operators): ingest 5xx > 1%, fix success rate < 50% over 24h, any SDK
   `internalErrors` spike across customers (possible SDK bug → consider kill-switch config).
 
 ## Global kill switch

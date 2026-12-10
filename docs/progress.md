@@ -4,13 +4,15 @@ Source of truth for where the build is. Updated after every task. After a contex
 re-read `CLAUDE.md`, this file and the current milestone in `docs/12-roadmap.md`.
 
 ## Status
-- **Current milestone:** none — roadmap M0–M7 built; final report `docs/reports/FINAL.md`
-- **In progress:** —
-- **Next:** go-live checklist in the final report (needs your accounts)
-- **Blocked / pending external (need real accounts, never called while building):**
-  M0.3 green on main (GitHub remote) · M2.5 npm publish · M3.6 hallway test · M3.8 deploy ·
-  M4.3/M4.7/M4.8 live agent session, PR on a test repo, full loop on staging · M4.9 live
-  true-fix rate (one eval run) · M5.2 Stripe live setup · M5.7 launch (founder).
+- **Current milestone:** none — roadmap M0–M7 built; final report `docs/build-log/FINAL.md`
+- **Direction (2026-12-09):** open-source portfolio project, MIT, self-hosted by default,
+  zero-account demo (ADR-0033).
+- **In progress:** open-source release prep (licence, demo, README, community files, CI,
+  security pass).
+- **Not done (need real accounts, never called while building):**
+  M0.3 green on main (GitHub remote) · M2.5 npm publish · M4.3/M4.7/M4.8 live agent session,
+  PR on a test repo, full loop with a real GitHub App · M4.9 live true-fix rate (one eval
+  run). Setup: `docs/self-hosting.md`.
 
 ## Done
 | Task | Commit | Notes |

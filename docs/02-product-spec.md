@@ -2,12 +2,11 @@
 
 ## Personas
 
-- **Dana, solo founder / indie dev.** Ships a Next.js or Express app built largely with
-  Cursor/Claude Code. Knows "AI code may be insecure", has no time to learn AppSec.
-  Wants: install in 2 minutes, never think about it, get a PR when something is wrong.
-- **Sam, CTO at a 15-engineer startup.** Has enterprise prospects asking security
-  questionnaires and a SOC 2 audit coming. Wants: evidence, control (monitor vs block),
-  Slack alerts, monthly report, no noisy backlog.
+- **Dana, indie developer.** Ships a Next.js or Express app built largely with AI coding
+  tools. Knows "AI code may be insecure", has no time to learn AppSec. Wants: install in
+  2 minutes, never think about it, get a PR when something is wrong.
+- **Sam, tech lead of a small team.** Wants evidence, control (monitor vs block), Slack
+  alerts, a monthly report, and no noisy backlog.
 
 ## Core user flows
 
@@ -74,7 +73,7 @@ customer-questionnaire evidence.
 
 ## Supported scope
 
-### v1 (launch)
+### v1
 - Runtime: Node.js 22, 24. CJS and ESM.
 - Frameworks: Express 4/5 (M1), plain `node:http` (M1), Fastify 4/5 (M6), Next.js App
   Router route handlers on Node runtime (M6).
@@ -93,21 +92,12 @@ Edge/CDN WAF, DDoS mitigation, bot management, client-side (browser) security, m
 dependency/CVE scanning, compliance automation beyond the monthly report, auto-merge,
 auto-deploy.
 
-## Plans and limits
+## Limits (optional module)
 
-| | Free | Pro | Team |
-|---|---|---|---|
-| Apps | 1 | per-app billing | up to 20 |
-| Detection + blocking | ✓ | ✓ | ✓ |
-| Virtual patches | ✓ | ✓ | ✓ |
-| Fix PRs | 1/month (trial) | 20/app/month | 100/month pooled |
-| Self-attack (staging) | – | ✓ | ✓ |
-| Event retention | 7 days | 30 days | 90 days |
-| Slack, SSO, monthly report | – | report | ✓ |
-
-Limits are enforced in the cloud (`docs/06` §Plan enforcement), never in the SDK — the SDK
-keeps protecting even if billing lapses (protection never silently turns off; dashboard
-features do).
+A self-hosted install has no limits: every feature is on (ADR-0033). An optional billing
+module (`BILLING_ENABLED=true`, Stripe, ADR-0021) can enforce per-plan limits on apps, fix
+PRs, retention, Slack, self-attack and reports. Limits live in the cloud only (`docs/06`
+§Plan enforcement), never in the SDK: protection never turns off because of a plan.
 
 ## Copy guidelines
 - Plain language: "Someone tried to make your database run extra commands" before

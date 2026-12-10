@@ -22,7 +22,7 @@ only, with security headers (docs/09). M3.6 needed a few concrete choices.
   nonce-based CSP is part of the M5.6 hardening pass.
 - **Plain-language copy** lives in `lib/copy.ts` (docs/02 §Copy guidelines) and is unit
   tested so every detector and status has text.
-- The "5-person hallway test" (M3.6 AC) needs real people; `docs/reports/M3.md` contains a
+- The "5-person hallway test" (M3.6 AC) needs real people; `docs/build-log/M3.md` contains a
   scripted checklist for it, and the e2e test checks the pages render the key facts.
 
 ## Consequences

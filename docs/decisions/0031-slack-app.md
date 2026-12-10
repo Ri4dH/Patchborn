@@ -30,5 +30,5 @@ Slack (Team plan) was a one-way incoming webhook (ADR-0024).
 - Slack Web API over `fetch` to `slack.com` (no SDK dependency).
 
 ## Consequences
-- The founder creates the Slack app (manifest values in the go-live checklist) and sets
+- The maintainer creates the Slack app (manifest values in the self-hosting guide (docs/self-hosting.md)) and sets
   six variables. Without them the webhook path keeps working.

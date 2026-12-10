@@ -26,5 +26,5 @@ the fix agent and write access for PRs, with signature verification and idempote
   `contents: read` for one repository (docs/07 step 4).
 
 ## Consequences
-- The founder creates one GitHub App per environment (go-live checklist), with the webhook
+- The maintainer creates one GitHub App per environment (docs/self-hosting.md), with the webhook
   URL and setup URL listed in `.env.example`.

@@ -1,7 +1,7 @@
 # Runbook: deploy staging and production (M3.8)
 
 Nothing in this repo creates cloud resources by itself. These are the commands to run once
-the accounts exist (see the go-live checklist in the final report).
+the accounts exist (see docs/self-hosting.md).
 
 ## One-time setup per environment (`staging`, then `production`)
 1. **Neon**: create a project per environment (or a `staging` branch of production) and a

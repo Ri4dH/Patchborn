@@ -1,7 +1,7 @@
 # Security checklist (docs/09), M5.6 hardening pass
 
 Status as of 2026-12-08. **Done** = implemented and covered by a test. **Ops** = needs real
-accounts or infrastructure; it is listed in the go-live checklist and was not done while
+accounts or infrastructure; it is listed in the self-hosting guide (docs/self-hosting.md) and was not done while
 building.
 
 ## Threat model

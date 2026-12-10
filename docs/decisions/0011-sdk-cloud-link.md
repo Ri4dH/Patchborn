@@ -37,4 +37,4 @@ docs leave open had to be decided.
 ## Consequences
 - With the cloud down the app is unaffected (e2e): requests are served normally and
   blocking still works from the local/last-good config.
-- Release builds must set `CONFIG_PUBLIC_KEYS`; the go-live checklist covers key creation.
+- Release builds must set `CONFIG_PUBLIC_KEYS`; the self-hosting guide (docs/self-hosting.md) covers key creation.
