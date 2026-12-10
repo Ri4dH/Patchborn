@@ -1,0 +1,35 @@
+name: False positive / false negative
+description: A benign request was flagged, or an attack on a supported sink was missed.
+labels: [detector]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A **bypass** of a supported detector is a security issue: report it privately (SECURITY.md).
+        False positives and unsupported cases are welcome here.
+  - type: dropdown
+    id: detector
+    attributes:
+      label: Detector
+      options:
+        [
+          sql_injection,
+          shell_injection,
+          path_traversal,
+          ssrf,
+          nosql_injection,
+          prompt_injection,
+          argument injection,
+        ]
+    validations: { required: true }
+  - type: textarea
+    id: vector
+    attributes:
+      label: Input and operation
+      description: The user input and the resulting query / command / path / URL. Redact anything private.
+      render: text
+    validations: { required: true }
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result

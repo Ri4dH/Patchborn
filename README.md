@@ -1,0 +1,259 @@
+# Patchborn
+
+**Self-defending Node.js apps: block the attack inside the running code, then propose a
+verified fix as a pull request.**
+
+[![CI](https://github.com/Ri4dH/patchborn/actions/workflows/ci.yml/badge.svg)](https://github.com/Ri4dH/patchborn/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/Ri4dH/patchborn/actions/workflows/codeql.yml/badge.svg)](https://github.com/Ri4dH/patchborn/actions/workflows/codeql.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Node.js 22 | 24](https://img.shields.io/badge/node-22%20%7C%2024-339933)
+![Status: experimental](https://img.shields.io/badge/status-experimental-orange)
+
+![pnpm demo:attack: SQL injection, shell injection, path traversal and SSRF, each blocked](docs/assets/demo-terminal.gif)
+
+Patchborn is an SDK plus a small platform that closes the loop:
+
+**attack → block → fix PR → verify → lift block**
+
+1. The **SDK** runs inside your app. It catches the moment user input changes the meaning of
+   a SQL query, shell command, file path or outbound URL, and blocks that call.
+2. The **platform** groups detections into incidents and puts a **virtual patch** on the
+   vulnerable code path within seconds.
+3. A **fix agent** (Claude, via Anthropic Managed Agents) writes a code fix plus a regression
+   test that replays the real attack. The worker checks the patch, verifies it (the test fails
+   before the fix and passes after) and opens a pull request. **A human merges it.**
+4. Once the fix is deployed and the route has been quiet, the virtual patch lifts by itself.
+
+![Dashboard: an incident appears, its evidence and virtual patch, and the proposed fix as a diff](docs/assets/demo-dashboard.gif)
+
+> **Status: experimental, not production-hardened, no warranty.** This is an open-source
+> research and portfolio project. Read [Known limitations](#known-limitations) before using it
+> on anything that matters.
+
+## Quickstart: the demo in 3 steps
+
+No accounts and no API keys. You need Docker and Node.js 22.18+ (or 24).
+
+```bash
+git clone https://github.com/Ri4dH/patchborn && cd patchborn
+docker compose up --build        # Postgres, API, worker, dashboard, vulnerable example app
+node scripts/demo/attack.ts      # or: pnpm demo:attack (after pnpm install)
+```
+
+Then open **http://localhost:3000** and click **Open the demo**. You'll see one incident per
+attack, the active virtual patch, the evidence (redacted payload, what it changed, your stack
+frames) and the **proposed fix as a diff**.
+
+What is real and what is recorded in the demo:
+
+| Part | In the demo |
+|------|-------------|
+| SDK detection and blocking, incidents, grouping, virtual patches | Real |
+| Fix pipeline: patch safety checks against the app's real files, verdict, PR record | Real |
+| The patch itself | **Recorded** (`apps/worker/demo/fixes`), labeled "Recorded demo fix — no AI agent ran" |
+| GitHub | Replaced by the example app's source, mounted read-only; no PR is opened |
+
+Each recorded fix is reproducible: `pnpm demo:check-fixes` checks that its replay test fails
+on the vulnerable code and passes with the patch.
+
+> ⚠️ `examples/vulnerable-express` is **intentionally vulnerable**. The demo binds every port
+> to `127.0.0.1`. **Never deploy it or expose it to a network.** The same goes for a demo
+> instance (`DEMO_MODE=true`): its login is public and its secrets are generated at boot.
+
+**Real mode** (your apps, AI-written fixes, real PRs): sign in to Anthropic with
+`ant auth login` (or set `ANTHROPIC_API_KEY`) for the worker, create a GitHub App, and follow
+[docs/self-hosting.md](docs/self-hosting.md). Self-hosted installs have every feature
+unlocked; billing is an optional module, off by default (`BILLING_ENABLED=false`).
+
+### Use the SDK in your own app
+
+```bash
+npm install @patchborn/node
+PATCHBORN_TOKEN=pb_test_… PATCHBORN_ENDPOINT=https://<your-api> \
+  node --import @patchborn/node/register server.js
+```
+
+Without a token the SDK runs in local-only mode: it logs detections to stderr and sends
+nothing. The SDK is not published to npm yet; use the workspace package for now.
+
+## How it works
+
+```mermaid
+flowchart LR
+  A[Attacker] -->|"?sort=CAST((SELECT secret…"| APP
+  subgraph APP[Your Node.js app]
+    SDK["@patchborn/node<br/>hooks pg · mysql2 · mongodb<br/>child_process · fs · http/fetch"]
+  end
+  SDK -->|"403 blocked"| A
+  SDK -->|"redacted detection<br/>(no bodies, cookies, headers)"| API[API + Postgres RLS]
+  API --> W[Worker]
+  W -->|"virtual patch<br/>(signed config)"| SDK
+  W -->|"repo bundle + incident<br/>(payload delimited as untrusted)"| AG["Fix agent (Claude)<br/>no write credentials"]
+  AG -->|"fix.patch + report"| W
+  W -->|"validate → verify → open PR"| GH[GitHub]
+  GH -->|"human merges, deploys"| W
+  W -->|"quiet period → lift virtual patch"| SDK
+```
+
+**Detection is structural, not pattern matching.** For SQL, the SDK lexes the query
+(PostgreSQL and MySQL dialects) and reports an injection only when a request value spans
+token boundaries, so `O'Brien` passes and `0 UNION SELECT …` doesn't. Shell commands go
+through a POSIX shell lexer, paths through segment analysis, and URLs through a host check
+plus a **connect-time guard** that also catches DNS rebinding and redirects to internal
+addresses. See [docs/05-detection-engine.md](docs/05-detection-engine.md).
+
+**The agent is untrusted too.** Its patch must pass deterministic checks before verification:
+- no CI, lockfile, build-config, hook or editor-config changes, matched case-insensitively;
+- no new `eval`, `child_process`, dynamic `require`/`import`, `vm` or `process.env` dumps;
+- no literal external URLs in source files;
+- a test must be added, and a source file on the incident's call path must change;
+- at most 8 files and 400 lines.
+
+Then a sandbox runs `verify.sh`: baseline, test-only (must fail), full patch (must pass).
+Attack payloads reach the model only delimited, truncated and labeled as attacker-controlled.
+See [docs/07-fix-agent.md](docs/07-fix-agent.md).
+
+## Features
+
+- **One-line install**, CJS and ESM, `--import` or first-line import.
+- **Detectors:** SQL injection (pg, mysql2), shell injection, path traversal, SSRF (with a
+  connect-time guard), MongoDB NoSQL operator injection. **Monitor-only:** prompt injection
+  into LLM tool calls (Anthropic, OpenAI SDKs) and argument injection (`execFile`/`spawn`).
+- **Fails open everywhere**: any internal error calls the original function unchanged. Every
+  sink wrapper is fuzzed.
+- **Modes** per detector (`off` / `monitor` / `block`) and an **allowlist** for SSRF.
+- **Virtual patches** that lift automatically after a deployed fix and a quiet period.
+- **Signed config only**: the platform sends declarative data, signed with Ed25519. The SDK
+  never runs code from the network.
+- **Privacy**: only the redacted matched snippet (≤ 256 chars) leaves the process.
+- **Platform**: multi-tenant API with Postgres row-level security, event-sourced incident
+  state, dashboard, email and Slack alerts, monthly reports (JSON/PDF), a kill switch, and
+  self-attack probes for staging.
+- **Fix agent** with an eval harness (`tests/fix-eval`) of seeded vulnerable repos and
+  adversarial cases.
+
+## Supported
+
+| | Versions tested |
+|---|---|
+| Node.js | 22.18+, 24.11+ (CJS and ESM) |
+| Frameworks | Express 4 and 5, Fastify 4 and 5, Next.js 16 App Router |
+| SQL | `pg` 8 (PostgreSQL), `mysql2` 3 (MySQL); libraries built on them call through the same hooks |
+| NoSQL | `mongodb` 7 driver (and Mongoose on top of it) |
+| Shell / files | `child_process` (`exec`, `execSync`; `spawn`/`execFile` with `shell`), `fs` and `fs/promises` |
+| Outbound HTTP | `http`/`https` `request`/`get`, global `fetch` (undici) |
+| LLM SDKs (monitor) | `@anthropic-ai/sdk`, `openai` tool calls |
+
+## Benchmarks
+
+`pnpm bench` (tinybench + autocannon, methodology in
+[ADR-0006](docs/decisions/0006-benchmark-methodology.md)). p99 on a laptop; the ranges cover
+two local runs, the second with Docker busy in the background:
+
+| Measure | Result | Budget |
+|---------|--------|--------|
+| Sink call, no user input in the operation | 1.5–1.6 µs | < 5 µs |
+| Sink call with a match, 8 KB query, full lexing | 111–179 µs | < 200 µs |
+| Added work per request (context + 5 queries) | 27–44 µs | < 1 ms |
+| Static file request (`fs.stat` + stream) | 2.3 µs | < 50 µs |
+| Throughput ratio with / without SDK | 1.0 | — |
+| Retained heap (heapUsed + external) | +1.1–2.7 MB | < 30 MB |
+| Process RSS | +27.6–37 MB | 30 MB in docs/04: **open**, see below |
+
+## Security model
+
+- **SDK fails open.** It must never crash, hang or noticeably slow the host app.
+- **Minimal data.** No request bodies, full headers, cookies or secrets leave the app; only
+  the redacted matched snippet.
+- **Declarative, signed config.** Cloud → SDK is data (modes, allowlists, virtual patches)
+  signed with Ed25519.
+- **Humans merge.** Nothing is ever auto-merged or auto-deployed.
+- **The agent never holds GitHub write credentials.** It returns a patch file; the worker
+  validates it and opens the PR with the GitHub App.
+- **Tenant isolation.** Every query is scoped by `org_id`, with Postgres RLS on all tenant
+  tables.
+- **Event-sourced state** for incidents, fixes and virtual patches (an audit trail).
+- **Attack payloads are untrusted data** wherever they go, including the LLM prompt.
+
+Threat model and data handling: [docs/09-security-and-privacy.md](docs/09-security-and-privacy.md).
+Report vulnerabilities privately: [SECURITY.md](SECURITY.md).
+
+## Known limitations
+
+- **Experimental.** No production deployment, no external security audit, no warranty.
+- **Memory (open question):** process RSS rises 28–37 MB with the SDK loaded, against a
+  30 MB target in docs/04, while retained heap grows only 1–3 MB. The difference is code
+  pages and V8 heap sizing, which vary 10–34 MB between identical processes. The bench
+  asserts retained heap rather than RSS (ADR-0006). Whether RSS can be brought reliably
+  under 30 MB is not resolved.
+- **The fix agent's real-world success rate has not been measured.** The eval harness exists
+  (target ≥ 60% true fixes), but a live run costs money and has not been done. The full loop
+  against real GitHub was tested with fakes and contract tests, not end to end.
+- **Patch validation is a filter, not a proof.** Its pattern checks catch common tricks; a
+  determined adversarial patch could still get past a regex. Sandbox verification and human
+  review are the real gates.
+- **Requests only.** Sinks are inspected inside an HTTP request context. Background jobs,
+  queue consumers and cron tasks are not covered.
+- **Node.js only.** Supported drivers only (table above): `better-sqlite3`, Prisma raw
+  queries and others are not hooked.
+- Prompt-injection and argument-injection detection are monitor-only by design.
+- Fuzzing ran for 30–60 s per wrapper. The planned 24-hour run has not been done.
+- The Docker verification runner (`VERIFY_RUNNER=docker`) must run on a dedicated VM without
+  cloud credentials (ADR-0032).
+
+## Related work
+
+Patchborn borrows ideas from mature products and is much smaller than any of them:
+
+- **[Aikido Zen](https://github.com/AikidoSec/firewall-node)**: an open-source in-app firewall
+  (Node.js and other runtimes) that blocks injection attacks at runtime. Aikido's AI
+  auto-fix is a separate feature driven by its scanners. Patchborn tries to drive the fix from
+  the runtime detection itself, in one loop.
+- **[Contrast Security](https://www.contrastsecurity.com/)**: commercial IAST/RASP
+  instrumentation across many languages, the classic "security inside the app" approach.
+- **[Kodem](https://www.kodemsecurity.com/)**: application security that uses runtime
+  intelligence to prioritize what is actually exploitable.
+- **[Data Theorem](https://www.datatheorem.com/)**: commercial API and application security
+  with discovery, testing and runtime protection.
+
+What Patchborn explores is the combination: runtime proof as the input of a code-writing
+agent, a test oracle taken from the same detector, and guardrails that treat both the attacker
+and the agent as untrusted.
+
+## Built with Claude Code
+
+Patchborn was built by [Claude Code](https://claude.com/claude-code) from a set of design
+documents, milestone by milestone, with tests written first:
+
+- [`docs/01`–`12`](docs/): vision, product spec, architecture, SDK, detection engine,
+  platform, fix agent, self-attack, security, contracts, testing strategy and roadmap (with
+  acceptance criteria per task).
+- [`CLAUDE.md`](CLAUDE.md): the instructions for the coding agent, with the non-negotiable
+  invariants (fail open, no bodies leave the app, humans merge, RLS everywhere…).
+- [`docs/decisions/`](docs/decisions/): 33 ADRs for every decision the agent made where the
+  docs were silent or wrong.
+- [`docs/build-log/`](docs/build-log/): the report after each milestone, with test and
+  benchmark results, deviations and open questions.
+
+## Repository layout
+
+```
+packages/sdk-node     @patchborn/node: hooks, lexers, detectors, sinks, reporter
+packages/shared       contracts (Zod schemas, enums, brand constants)
+packages/db           Drizzle schema, migrations, RLS, repositories
+apps/api              Fastify API: ingest, dashboard API, webhooks
+apps/worker           pg-boss jobs: grouping, virtual patches, fix pipeline, reports
+apps/dashboard        Next.js dashboard
+examples/             intentionally vulnerable Express app (localhost only)
+tests/                corpora, compat matrix, e2e, fix-agent eval
+```
+
+## Contributing
+
+Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md) (setup, tests, how to add a
+detector) and the good first issues in [ROADMAP.md](ROADMAP.md). Please follow the
+[Code of Conduct](CODE_OF_CONDUCT.md).
+
+## License
+
+[MIT](LICENSE) © 2026 Ri4dH

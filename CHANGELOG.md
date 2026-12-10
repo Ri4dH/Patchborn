@@ -1,0 +1,32 @@
+# Changelog
+
+All notable changes are listed here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
+[Semantic Versioning](https://semver.org/). Before 1.0, minor versions may break things.
+
+## [Unreleased]
+
+First public release as an open-source project (MIT).
+
+### Added
+- **SDK `@patchborn/node`**: one-line install (`node --import @patchborn/node/register`),
+  fail-open everywhere. Detectors for SQL injection (pg, mysql2), shell injection, path
+  traversal, SSRF (with a connect-time guard) and MongoDB NoSQL injection. Monitor-only
+  detectors for prompt injection into LLM tool calls and argument injection. Express 4/5,
+  Fastify 4/5 and Next.js App Router. Ed25519-signed declarative config, kill switch,
+  redaction before anything leaves the process.
+- **Platform**: Fastify API with Postgres 16 row-level security and an event store, pg-boss
+  worker, Next.js dashboard with nonce CSP. Incident grouping, virtual patches that lift
+  automatically after a deployed fix and a quiet period, email and Slack alerts, monthly
+  reports (JSON/PDF), self-attack probes for staging.
+- **Fix agent**: Claude via Anthropic Managed Agents. Repo bundle, replay test from the real
+  attack, patch safety validation, verification (fails before, passes after), and a pull
+  request opened by the worker's GitHub App. The agent never holds write credentials, and
+  nothing is ever auto-merged. Eval harness in `tests/fix-eval`.
+- **One-command demo**: `docker compose up` + `pnpm demo:attack`, with no accounts or API
+  keys. It uses recorded fixes, clearly labeled (ADR-0033).
+- Design docs (`docs/01`–`12`), 33 ADRs and the milestone build log.
+
+### Changed
+- Self-hosted by default: no plan limits; billing (Stripe) is an optional module behind
+  `BILLING_ENABLED=false` (ADR-0033).
