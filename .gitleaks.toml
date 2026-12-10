@@ -1,0 +1,10 @@
+# gitleaks config (CI secret-scan job). Extends the default rules; the allowlist covers only
+# documented, fake test fixtures (see the audit in the final build report).
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Fake secrets in redaction tests (assembled from fragments, never real)"
+paths = [
+  '''packages/shared/test/redact\.test\.ts''',
+]

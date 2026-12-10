@@ -18,6 +18,9 @@ permissions:
 
 jobs:
   publish:
+    # forks and fresh clones skip this: set the repository variable NPM_PUBLISH_ENABLED=true
+    # (and configure npm trusted publishing) to enable releases
+    if: vars.NPM_PUBLISH_ENABLED == 'true'
     runs-on: ubuntu-latest
     environment: npm-publish
     timeout-minutes: 20

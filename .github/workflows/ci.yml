@@ -1,6 +1,7 @@
 # CI (docs/11 §CI pipeline): lint → build → unit → integration (Docker) → compat-matrix
 # (Node 22/24 × CJS/ESM × Express 4/5 × pg 8 × mysql2 3) → e2e-protection; bench on SDK PRs.
-# Third-party actions are pinned to commit SHAs (docs/09 T1).
+# Third-party actions are pinned to commit SHAs (docs/09 T1). Needs no secrets: it passes on a
+# fresh fork. Jobs that spend money (live agent tests, fix eval) are not part of CI.
 name: ci
 
 on:
@@ -141,3 +142,34 @@ jobs:
           else
             pnpm build && pnpm bench
           fi
+
+  secret-scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      # whole history; documented test fixtures are allowlisted in .gitleaks.toml
+      - run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.30.1 git /repo --config /repo/.gitleaks.toml --redact --no-banner
+
+  demo:
+    # the README's one-command demo: docker compose up → pnpm demo:attack → dashboard loop
+    needs: [build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: docker compose up -d --build --wait
+      - run: node scripts/demo/attack.ts
+      - run: pnpm install --frozen-lockfile && pnpm --filter @patchborn/shared build
+      - run: node scripts/demo/smoke.mjs
+      - if: failure()
+        run: docker compose logs --tail 200
+      - if: always()
+        run: docker compose down -v
