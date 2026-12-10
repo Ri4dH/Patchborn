@@ -1,0 +1,73 @@
+# Publishes the demo images to GitHub Container Registry so `docker compose up` pulls instead of
+# building: ghcr.io/<owner>/patchborn-{api,worker,dashboard,example}, linux/amd64 + linux/arm64.
+# Native runner per architecture (no emulation), then one multi-arch tag per image. Needs no
+# secrets: the workflow's own GITHUB_TOKEN with packages: write. Forks publish to their own owner.
+name: images
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: images-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: amd64, runner: ubuntu-latest }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Log in to GHCR
+        run: echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push (one build stage, four targets)
+        env:
+          ARCH: ${{ matrix.arch }}
+          SOURCE: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          prefix="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/patchborn"
+          for t in api worker dashboard example; do
+            docker build --target "$t" \
+              --label "org.opencontainers.image.source=$SOURCE" \
+              --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+              --label "org.opencontainers.image.licenses=MIT" \
+              --label "org.opencontainers.image.description=Patchborn demo image ($t)" \
+              -t "$prefix-$t:$GITHUB_SHA-$ARCH" .
+            docker push "$prefix-$t:$GITHUB_SHA-$ARCH"
+          done
+
+  publish:
+    needs: [build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Log in to GHCR
+        run: echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Multi-arch tags (latest + commit)
+        run: |
+          prefix="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/patchborn"
+          for t in api worker dashboard example; do
+            img="$prefix-$t"
+            docker buildx imagetools create -t "$img:latest" -t "$img:$GITHUB_SHA" \
+              "$img:$GITHUB_SHA-amd64" "$img:$GITHUB_SHA-arm64"
+          done

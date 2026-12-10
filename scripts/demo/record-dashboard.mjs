@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Records docs/assets/demo-dashboard.gif (Playwright video → ffmpeg two-pass palette).
 // Needs a fresh demo with no incidents yet (`docker compose down -v && docker compose up -d
-// --build --wait`), Playwright's Chromium (`pnpm exec playwright install chromium`) and ffmpeg.
+// --wait`), Playwright's Chromium (`pnpm exec playwright install chromium`) and ffmpeg.
 //   node scripts/demo/record-dashboard.mjs
 // Scripted: sign in → incidents list → attacks → incidents appear → open one → evidence and
 // virtual patch → proposed fix diff. Idle time (waiting for the worker) is cut out.

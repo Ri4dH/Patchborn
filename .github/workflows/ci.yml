@@ -154,7 +154,8 @@ jobs:
       - run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.30.1 git /repo --config /repo/.gitleaks.toml --redact --no-banner
 
   demo:
-    # the README's one-command demo: docker compose up → pnpm demo:attack → dashboard loop
+    # the README's one-command demo, built from this commit (the build override), then
+    # pnpm demo:attack → dashboard loop
     needs: [build]
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -165,11 +166,11 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-      - run: docker compose up -d --build --wait
+      - run: docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build --wait
       - run: node scripts/demo/attack.ts
       - run: pnpm install --frozen-lockfile && pnpm --filter @patchborn/shared build
       - run: node scripts/demo/smoke.mjs
       - if: failure()
-        run: docker compose logs --tail 200
+        run: docker compose -f docker-compose.yml -f docker-compose.build.yml logs --tail 200
       - if: always()
-        run: docker compose down -v
+        run: docker compose -f docker-compose.yml -f docker-compose.build.yml down -v

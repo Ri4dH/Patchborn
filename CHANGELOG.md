@@ -24,7 +24,8 @@ First public release as an open-source project (MIT).
   request opened by the worker's GitHub App. The agent never holds write credentials, and
   nothing is ever auto-merged. Eval harness in `tests/fix-eval`.
 - **One-command demo**: `docker compose up` + `pnpm demo:attack`, with no accounts or API
-  keys. It uses recorded fixes, clearly labeled (ADR-0033).
+  keys. It uses recorded fixes, clearly labeled (ADR-0033). Images are prebuilt for amd64
+  and arm64 and published to GitHub Container Registry (`images` workflow).
 - Design docs (`docs/01`–`12`), 33 ADRs and the milestone build log.
 
 ### Fixed

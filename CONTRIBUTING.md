@@ -15,7 +15,9 @@ pnpm build
 pnpm test              # unit tests, all packages
 ```
 
-Try the whole loop locally: `docker compose up`, then `pnpm demo:attack` (see README).
+Try the whole loop locally: `docker compose up -d --wait`, then `pnpm demo:attack` (see README).
+That pulls the prebuilt images. To run the demo with **your changes**, build from your checkout:
+`docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build --wait`.
 
 ## Tests
 

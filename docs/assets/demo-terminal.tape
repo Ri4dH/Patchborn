@@ -1,5 +1,5 @@
 # Regenerate docs/assets/demo-terminal.gif (https://github.com/charmbracelet/vhs):
-#   docker compose up -d --build --wait    # the demo must be running, with no incidents yet
+#   docker compose up -d --wait    # the demo must be running (no incidents yet for the dashboard GIF)
 #   vhs docs/assets/demo-terminal.tape     # run from the repository root
 Output docs/assets/demo-terminal.gif
 

@@ -11,7 +11,53 @@ verified fix as a pull request.**
 
 ![pnpm demo:attack: SQL injection, shell injection, path traversal and SSRF, each blocked](docs/assets/demo-terminal.gif)
 
-Patchborn is an SDK plus a small platform that closes the loop:
+> **Experimental, not production-hardened, no warranty.** An open-source research project.
+> See [Known limitations](#known-limitations).
+
+## Try it: 3 commands, no accounts
+
+You need Docker and Node.js 22.18+ (or 24). The images are prebuilt for amd64 and arm64.
+
+```bash
+git clone https://github.com/Ri4dH/patchborn && cd patchborn
+docker compose up -d --wait      # Postgres, API, worker, dashboard, vulnerable example app
+node scripts/demo/attack.ts      # real SQL injection, shell, path traversal and SSRF attacks
+```
+
+Then open **http://localhost:3000** and click **Open the demo**. Each attack is an incident
+with its evidence (redacted payload, what it changed, your stack frame), an active virtual
+patch, and a **proposed fix as a diff**:
+
+![Dashboard: an incident appears, its evidence and virtual patch, and the proposed fix as a diff](docs/assets/demo-dashboard.gif)
+
+**What is real and what is recorded in the demo:**
+
+| Part | In the demo |
+|------|-------------|
+| SDK detection and blocking, incidents, grouping, virtual patches | Real |
+| Fix pipeline: patch safety checks against the app's real files, verdict, PR record | Real |
+| The patch itself | **Recorded**, and labeled "Recorded demo fix — no AI agent ran" |
+| GitHub | Replaced by the example app's source, mounted read-only; no PR is opened |
+
+Each recorded fix is reproducible: `pnpm demo:check-fixes` checks that its replay test fails on
+the vulnerable code and passes with the patch. For AI-written fixes and real pull requests, see
+[Real mode](#real-mode). Stop the demo with `docker compose down -v`.
+
+> ⚠️ `examples/vulnerable-express` is **intentionally vulnerable**, and a demo instance has a
+> public login. Every port is bound to `127.0.0.1`. **Never deploy either or expose them to a
+> network.**
+
+<details>
+<summary>Build the images from source instead</summary>
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build --wait
+```
+
+CI uses this, so every commit's demo runs on its own code.
+</details>
+
+## The loop
 
 **attack → block → fix PR → verify → lift block**
 
@@ -23,58 +69,6 @@ Patchborn is an SDK plus a small platform that closes the loop:
    test that replays the real attack. The worker checks the patch, verifies it (the test fails
    before the fix and passes after) and opens a pull request. **A human merges it.**
 4. Once the fix is deployed and the route has been quiet, the virtual patch lifts by itself.
-
-![Dashboard: an incident appears, its evidence and virtual patch, and the proposed fix as a diff](docs/assets/demo-dashboard.gif)
-
-> **Status: experimental, not production-hardened, no warranty.** This is an open-source
-> research and portfolio project. Read [Known limitations](#known-limitations) before using it
-> on anything that matters.
-
-## Quickstart: the demo in 3 steps
-
-No accounts and no API keys. You need Docker and Node.js 22.18+ (or 24).
-
-```bash
-git clone https://github.com/Ri4dH/patchborn && cd patchborn
-docker compose up --build        # Postgres, API, worker, dashboard, vulnerable example app
-node scripts/demo/attack.ts      # or: pnpm demo:attack (after pnpm install)
-```
-
-Then open **http://localhost:3000** and click **Open the demo**. You'll see one incident per
-attack, the active virtual patch, the evidence (redacted payload, what it changed, your stack
-frames) and the **proposed fix as a diff**.
-
-What is real and what is recorded in the demo:
-
-| Part | In the demo |
-|------|-------------|
-| SDK detection and blocking, incidents, grouping, virtual patches | Real |
-| Fix pipeline: patch safety checks against the app's real files, verdict, PR record | Real |
-| The patch itself | **Recorded** (`apps/worker/demo/fixes`), labeled "Recorded demo fix — no AI agent ran" |
-| GitHub | Replaced by the example app's source, mounted read-only; no PR is opened |
-
-Each recorded fix is reproducible: `pnpm demo:check-fixes` checks that its replay test fails
-on the vulnerable code and passes with the patch.
-
-> ⚠️ `examples/vulnerable-express` is **intentionally vulnerable**. The demo binds every port
-> to `127.0.0.1`. **Never deploy it or expose it to a network.** The same goes for a demo
-> instance (`DEMO_MODE=true`): its login is public and its secrets are generated at boot.
-
-**Real mode** (your apps, AI-written fixes, real PRs): sign in to Anthropic with
-`ant auth login` (or set `ANTHROPIC_API_KEY`) for the worker, create a GitHub App, and follow
-[docs/self-hosting.md](docs/self-hosting.md). Self-hosted installs have every feature
-unlocked; billing is an optional module, off by default (`BILLING_ENABLED=false`).
-
-### Use the SDK in your own app
-
-```bash
-npm install @patchborn/node
-PATCHBORN_TOKEN=pb_test_… PATCHBORN_ENDPOINT=https://<your-api> \
-  node --import @patchborn/node/register server.js
-```
-
-Without a token the SDK runs in local-only mode: it logs detections to stderr and sends
-nothing. The SDK is not published to npm yet; use the workspace package for now.
 
 ## How it works
 
@@ -143,6 +137,28 @@ See [docs/07-fix-agent.md](docs/07-fix-agent.md).
 | Shell / files | `child_process` (`exec`, `execSync`; `spawn`/`execFile` with `shell`), `fs` and `fs/promises` |
 | Outbound HTTP | `http`/`https` `request`/`get`, global `fetch` (undici) |
 | LLM SDKs (monitor) | `@anthropic-ai/sdk`, `openai` tool calls |
+
+## Real mode
+
+### Use the SDK in your own app
+
+The SDK is not on npm yet. Build and pack it from a clone, then install the tarball in your app:
+
+```bash
+pnpm install && pnpm --filter @patchborn/node build
+(cd packages/sdk-node && pnpm pack)        # → patchborn-node-<version>.tgz
+cd /path/to/your-app && npm install /path/to/patchborn/packages/sdk-node/patchborn-node-*.tgz
+node --import @patchborn/node/register server.js
+```
+
+Without a token the SDK runs in local-only mode: it logs detections to stderr and sends
+nothing. To report to your own instance, set `PATCHBORN_TOKEN` and `PATCHBORN_ENDPOINT`.
+
+### AI-written fixes and pull requests
+
+Run the platform yourself (no plan limits; billing is an optional module, off by default), sign
+in to Anthropic with `ant auth login` (or set `ANTHROPIC_API_KEY`) for the worker, and create a
+GitHub App. Step by step: [docs/self-hosting.md](docs/self-hosting.md).
 
 ## Benchmarks
 

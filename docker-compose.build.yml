@@ -1,0 +1,18 @@
+# Build the demo images from this checkout instead of pulling the prebuilt ones:
+#   docker compose -f docker-compose.yml -f docker-compose.build.yml up --build
+# CI uses this, so pull requests run the demo with their own code.
+services:
+  migrate:
+    build: { context: ., target: api }
+    image: patchborn-local/api
+  api:
+    image: patchborn-local/api
+  worker:
+    build: { context: ., target: worker }
+    image: patchborn-local/worker
+  dashboard:
+    build: { context: ., target: dashboard }
+    image: patchborn-local/dashboard
+  example:
+    build: { context: ., target: example }
+    image: patchborn-local/example
