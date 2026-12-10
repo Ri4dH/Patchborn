@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { type SqlToken, toTokenList } from "../src/lexers/sql-lexer.js";
 import { lexMysql } from "../src/lexers/sql-mysql.js";
 import { lexPostgres } from "../src/lexers/sql-postgres.js";
+import { LINEAR_TIME_LIMIT_MS } from "./helpers/timing.js";
 
 type Lexer = (s: string) => SqlToken[];
 const pgList: Lexer = (s) => toTokenList(lexPostgres(s));
@@ -207,7 +208,7 @@ describe.each<[string, Lexer]>([
         raw(s);
         best = Math.min(best, performance.now() - t0);
       }
-      expect(best).toBeLessThan(20);
+      expect(best).toBeLessThan(LINEAR_TIME_LIMIT_MS);
     }
   });
 });

@@ -2,6 +2,7 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { shellDetector } from "../src/detectors/shell.js";
 import { lexShell } from "../src/lexers/posix-shell.js";
+import { LINEAR_TIME_LIMIT_MS } from "./helpers/timing.js";
 
 const check = (command: string, value: string) =>
   shellDetector.check({ kind: "shell", command }, [{ source: "body", path: "name", value }]);
@@ -108,7 +109,7 @@ describe("POSIX shell lexer", () => {
         lexShell(s);
         best = Math.min(best, performance.now() - t0);
       }
-      expect(best).toBeLessThan(20);
+      expect(best).toBeLessThan(LINEAR_TIME_LIMIT_MS);
     }
   });
 });

@@ -143,6 +143,28 @@ describe("DNS rebinding: hostname resolves to an internal IP at connect time (lo
     expect(findBlockedError(err)).not.toBeNull();
   });
 
+  it("block via http.get options with a custom lookup: the caller's options are untouched", async () => {
+    setMode(agent, "block");
+    const http = createRequire(import.meta.url)("node:http") as typeof import("node:http");
+    const options = {
+      host: "rebind.attacker.test",
+      port,
+      path: "/",
+      lookup: rebindingLookup,
+      agent: false,
+    };
+    const err = await inRequest(
+      url(),
+      () =>
+        new Promise<unknown>((resolve) => {
+          const r = http.get(options, () => resolve(null));
+          r.on("error", resolve);
+        }),
+    );
+    expect(findBlockedError(err)).not.toBeNull();
+    expect(options.lookup).toBe(rebindingLookup);
+  });
+
   it("without user influence the guard is not armed", async () => {
     setMode(agent, "block");
     expect(await inRequest("nothing", () => httpGet(url(), rebindingLookup))).toBe(

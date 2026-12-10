@@ -49,7 +49,7 @@ describe("probe requests in the SDK (docs/08)", () => {
       );
     });
     await new Promise<void>((r) => server.listen(0, "127.0.0.1", () => r()));
-    url = `http://127.0.0.1:${(server.address() as { port: number }).port}/?name=${encodeURIComponent("../../etc/hostname")}`;
+    url = `http://127.0.0.1:${(server.address() as { port: number }).port}/?name=${encodeURIComponent("../../etc/no-such-file-for-probe-test")}`;
   });
   afterAll(() => {
     server.close();

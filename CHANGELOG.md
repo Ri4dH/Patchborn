@@ -36,6 +36,10 @@ First public release as an open-source project (MIT).
   external hosts; diff header and `---`/`+++` names must now agree.
 - SDK: a `BigInt` or a hostile Proxy in a MongoDB filter switched NoSQL detection off for
   that call.
+- SDK: with a custom `lookup` function that answers synchronously, the SSRF connect-time
+  guard's block error was emitted before the HTTP client listened for it, an uncaught
+  exception in the host (seen on Node 22). Custom lookups are now guarded like `dns.lookup`,
+  on a copy of the caller's options.
 
 ### Changed
 - Self-hosted by default: no plan limits; billing (Stripe) is an optional module behind

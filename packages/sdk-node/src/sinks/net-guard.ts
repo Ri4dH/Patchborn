@@ -61,6 +61,45 @@ function addressesOf(address: unknown): string[] {
   return [];
 }
 
+/**
+ * Wraps a lookup callback so a blocked address fails the lookup. Node then reports it like a
+ * DNS error (asynchronously, through the socket's normal error path), which also works when
+ * the lookup function answers synchronously.
+ */
+function guardedCallback(guard: SsrfGuard, cb: (...r: unknown[]) => void) {
+  return (err: unknown, address: unknown, family: unknown) => {
+    if (!err) {
+      for (const a of addressesOf(address)) {
+        const blocked = checkAddress(guard, a);
+        if (blocked !== null) {
+          cb(blocked);
+          return;
+        }
+      }
+    }
+    cb(err, address, family);
+  };
+}
+
+/** Options object of `socket.connect(options)` / normalized `net.connect()` args, if any. */
+function connectOptions(args: readonly unknown[]): { lookup?: unknown } | null {
+  let first = args[0];
+  if (Array.isArray(first)) first = first[0];
+  return first !== null && typeof first === "object" ? (first as { lookup?: unknown }) : null;
+}
+
+/**
+ * Copy of a normalized `net.connect()` argument array with a new options object. Keeps the
+ * array's symbol properties: Node marks normalized arguments with a private symbol.
+ */
+function withSymbols(arr: unknown[], options: unknown): unknown[] {
+  const copy: unknown[] = [options, ...arr.slice(1)];
+  const target = copy as unknown as Record<symbol, unknown>;
+  const source = arr as unknown as Record<symbol, unknown>;
+  for (const sym of Object.getOwnPropertySymbols(arr)) target[sym] = source[sym];
+  return copy;
+}
+
 type Destroyable = {
   destroy(err: Error): void;
   on(e: string, fn: (...a: unknown[]) => void): void;
@@ -69,6 +108,7 @@ type Destroyable = {
 function wrapConnect(original: AnyFunction): AnyFunction {
   return function patchbornConnect(this: unknown, ...args: unknown[]): unknown {
     const guard = getState().ssrfGuard.getStore();
+    let callArgs = args;
     if (guard !== undefined) {
       try {
         const socket = this as Destroyable;
@@ -80,7 +120,24 @@ function wrapConnect(original: AnyFunction): AnyFunction {
             return this;
           }
         } else if (host !== null) {
-          // DNS happens inside connect; 'lookup' fires before the TCP connect starts
+          // a custom lookup function bypasses the dns.lookup wrapper: guard it the same way
+          // (on a copy of the options: the caller's object may be reused elsewhere)
+          const opts = connectOptions(args);
+          if (opts && typeof opts.lookup === "function") {
+            const lookup = opts.lookup as AnyFunction;
+            const guarded = {
+              ...opts,
+              lookup: function patchbornGuardedLookup(this: unknown, ...la: unknown[]) {
+                const i = la.findIndex((a) => typeof a === "function");
+                if (i !== -1) la[i] = guardedCallback(guard, la[i] as (...r: unknown[]) => void);
+                return lookup.apply(this, la);
+              },
+            };
+            callArgs = Array.isArray(args[0])
+              ? [withSymbols(args[0] as unknown[], guarded), ...args.slice(1)]
+              : [guarded, ...args.slice(1)];
+          }
+          // backstop: 'lookup' fires before the TCP connect starts
           socket.on("lookup", (err: unknown, address: unknown) => {
             if (err) return;
             for (const a of addressesOf(address)) {
@@ -94,9 +151,10 @@ function wrapConnect(original: AnyFunction): AnyFunction {
         }
       } catch (err) {
         getState().agent?.internalError("net.connect guard", err);
+        callArgs = args; // fail open: the original arguments, unchanged
       }
     }
-    return original.apply(this, args);
+    return original.apply(this, callArgs);
   };
 }
 
@@ -105,20 +163,8 @@ function wrapLookup(original: AnyFunction): AnyFunction {
     const guard = getState().ssrfGuard.getStore();
     const cbIndex = args.findIndex((a) => typeof a === "function");
     if (guard === undefined || cbIndex === -1) return original.apply(this, args);
-    const cb = args[cbIndex] as (...r: unknown[]) => void;
     const patched = [...args];
-    patched[cbIndex] = (err: unknown, address: unknown, family: unknown) => {
-      if (!err) {
-        for (const a of addressesOf(address)) {
-          const blocked = checkAddress(guard, a);
-          if (blocked !== null) {
-            cb(blocked);
-            return;
-          }
-        }
-      }
-      cb(err, address, family);
-    };
+    patched[cbIndex] = guardedCallback(guard, args[cbIndex] as (...r: unknown[]) => void);
     return original.apply(this, patched);
   };
 }
