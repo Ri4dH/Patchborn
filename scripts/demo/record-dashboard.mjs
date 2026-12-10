@@ -6,7 +6,7 @@
 // Scripted: sign in → incidents list → attacks → incidents appear → open one → evidence and
 // virtual patch → proposed fix diff. Idle time (waiting for the worker) is cut out.
 import { execFileSync, spawn } from "node:child_process";
-import { mkdtempSync, readdirSync, rmSync, statSync } from "node:fs";
+import { copyFileSync, mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium } from "playwright";
@@ -146,7 +146,7 @@ execFileSync("ffmpeg", [
   "-i",
   webm,
   "-filter_complex",
-  `${chain},palettegen=max_colors=96:stats_mode=diff`,
+  `${chain},palettegen=max_colors=48:stats_mode=diff`,
   palette,
 ]);
 execFileSync("ffmpeg", [
@@ -163,4 +163,9 @@ execFileSync("ffmpeg", [
 ]);
 const seconds = keep.reduce((n, [a, b]) => n + (b - a), 0);
 console.log(`${out}: ${seconds.toFixed(1)} s, ${(statSync(out).size / 1e6).toFixed(2)} MB`);
+if (process.env.KEEP_VIDEO) {
+  // keep the raw video and the segment list to try other encodings without re-recording
+  copyFileSync(webm, process.env.KEEP_VIDEO);
+  writeFileSync(`${process.env.KEEP_VIDEO}.json`, JSON.stringify(keep));
+}
 rmSync(videoDir, { recursive: true, force: true });

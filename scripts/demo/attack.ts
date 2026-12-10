@@ -48,9 +48,7 @@ for (const e of exploits) {
     );
   } else if (r.status === 403 && r.evidence.includes('"blocked"')) {
     blocked++;
-    console.log(
-      `  ${green("✓ BLOCKED")} ${dim(`HTTP 403 ${r.evidence.replace(/\s+/g, " ").slice(0, 70)}`)}\n`,
-    );
+    console.log(`  ${green("✓ BLOCKED")} ${dim('HTTP 403 {"error":"blocked"}')}\n`);
   } else {
     console.log(
       `  ${dim(`not exploited, HTTP ${r.status} (not a block): ${r.evidence.slice(0, 80)}`)}\n`,

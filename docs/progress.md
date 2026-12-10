@@ -7,8 +7,7 @@ re-read `CLAUDE.md`, this file and the current milestone in `docs/12-roadmap.md`
 - **Current milestone:** none — roadmap M0–M7 built; final report `docs/build-log/FINAL.md`
 - **Direction (2026-12-09):** open-source portfolio project, MIT, self-hosted by default,
   zero-account demo (ADR-0033).
-- **In progress:** open-source release prep (licence, demo, README, community files, CI,
-  security pass).
+- **In progress:** — (open-source release prep done: `docs/build-log/OPEN-SOURCE.md`)
 - **Not done (need real accounts, never called while building):**
   M0.3 green on main (GitHub remote) · M2.5 npm publish · M4.3/M4.7/M4.8 live agent session,
   PR on a test repo, full loop with a real GitHub App · M4.9 live true-fix rate (one eval

@@ -14,6 +14,7 @@ built, test and benchmark results, deviations and their ADRs, and open questions
 | [M5](M5.md) | Onboarding PR, billing module, monthly report, docs, settings, hardening |
 | [M6](M6.md) | Fastify/Next.js, self-attack, NoSQL, prompt and argument injection, Slack app |
 | [FINAL](FINAL.md) | Summary of M0–M7 |
+| [OPEN-SOURCE](OPEN-SOURCE.md) | Open-source release: audit, demo, security pass |
 
 The project was first planned as a product. Some entries mention plans, pricing or a launch;
 those parts were removed or made optional when it became an open-source project
