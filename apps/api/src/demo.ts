@@ -99,6 +99,7 @@ export async function bootstrapDemo(
     const { modes } = await getAppSettings(tx, app.id);
     await updateAppSettings(tx, app.id, {
       autoFix: true,
+      maxConcurrentFixes: 5, // one per demo attack, so every recorded fix shows up at once
       modes: {
         ...modes,
         sql_injection: "block",

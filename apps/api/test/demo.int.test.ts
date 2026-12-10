@@ -75,6 +75,7 @@ describe("demo mode (ADR-0033)", () => {
     expect(apps.map((a) => a.name)).toEqual(["vulnerable-express"]);
     const settings = await withOrg(t.db, scope, (tx) => getAppSettings(tx, apps[0]?.id as string));
     expect(settings.autoFix).toBe(true);
+    expect(settings.maxConcurrentFixes).toBe(5);
     expect(settings.autoFixConsent).not.toBeNull();
     expect(settings.modes).toMatchObject({
       sql_injection: "block",
