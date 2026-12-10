@@ -14,6 +14,17 @@ type SessionEvent = Anthropic.Beta.Sessions.BetaManagedAgentsStreamSessionEvents
 type CreateParams = Anthropic.Beta.Sessions.SessionCreateParams;
 
 const MANAGED_AGENTS_BETA = "managed-agents-2026-04-01";
+/** Result codes verify.sh writes (bundle/verify-sh.ts); the verdict needs all of them. */
+const VERIFY_RESULT_CODES = [
+  "setup",
+  "install",
+  "baseline",
+  "apply-test",
+  "before",
+  "apply",
+  "after-single",
+  "after",
+];
 const MAX_RECONNECTS = 5;
 
 /** USD → minor-unit integer string for `max_list_cost` (cents, no decimals). */
@@ -103,7 +114,10 @@ export class ManagedAgentsRunner implements FixRunner {
     const files =
       drained.status === "error"
         ? {}
-        : await this.outputs(session.id, ["fix.patch", "report.json"]);
+        : await this.outputs(session.id, {
+            names: ["fix.patch", "report.json"],
+            required: ["report.json"],
+          });
     const final = await this.client.beta.sessions.retrieve(session.id);
     return {
       sessionId: session.id,
@@ -151,7 +165,10 @@ export class ManagedAgentsRunner implements FixRunner {
       ],
     });
     const drained = await this.drain(session.id, new AbortController().signal);
-    const files = await this.outputs(session.id, null);
+    const files = await this.outputs(session.id, {
+      exclude: ["fix.patch", "verify.sh"], // the worker's own uploads, not results
+      required: VERIFY_RESULT_CODES.map((c) => `${c}.code`),
+    });
     const final = await this.client.beta.sessions.retrieve(session.id);
     return {
       sessionId: session.id,
@@ -257,24 +274,30 @@ export class ManagedAgentsRunner implements FixRunner {
     }
   }
 
-  /** Downloads session outputs (all, or only `names`), retrying the brief indexing lag. */
+  /**
+   * Downloads session outputs: only `names` (or all but `exclude`), polling until every
+   * `required` file is listed. Outputs are indexed a few seconds after the session ends, while
+   * the files the worker uploaded are listed at once, so "some files" is not "done" (first
+   * live run: the verifier's results were missed this way).
+   */
   private async outputs(
     sessionId: string,
-    names: string[] | null,
+    opts: { names?: string[]; exclude?: string[]; required: string[] },
   ): Promise<Record<string, string>> {
     const out: Record<string, string> = {};
-    for (let attempt = 0; attempt < 4; attempt++) {
+    for (let attempt = 0; attempt < 8; attempt++) {
       for await (const f of this.client.beta.files.list({
         scope_id: sessionId,
         betas: [MANAGED_AGENTS_BETA],
       })) {
         const name = f.filename.split("/").pop() ?? f.filename;
-        if (names && !names.includes(name)) continue;
+        if (opts.names && !opts.names.includes(name)) continue;
+        if (opts.exclude?.includes(name) || name in out) continue;
         const res = await this.client.beta.files.download(f.id);
         out[name] = await res.text();
       }
-      if (Object.keys(out).length > 0) break;
-      await this.sleep(1000 * (attempt + 1));
+      if (opts.required.every((n) => n in out)) break;
+      await this.sleep(1000 * Math.min(attempt + 1, 4));
     }
     return out;
   }

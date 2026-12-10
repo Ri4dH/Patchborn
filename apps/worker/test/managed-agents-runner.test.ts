@@ -24,10 +24,13 @@ function fakeClient(script: {
   backlog?: Ev[];
   streams: Ev[][];
   outputs?: Record<string, string>;
+  /** Names returned by successive files.list calls (indexing lag); default: all outputs. */
+  listings?: string[][];
   listCostCents?: string;
 }) {
   const calls: { op: string; args: unknown }[] = [];
   let streamNo = 0;
+  let listNo = 0;
   const outputs = script.outputs ?? {};
   const client = {
     beta: {
@@ -38,7 +41,10 @@ function fakeClient(script: {
         },
         list: (p: unknown) => {
           calls.push({ op: "files.list", args: p });
-          return iter(Object.keys(outputs).map((n) => ({ id: `out_${n}`, filename: n })));
+          const names = script.listings
+            ? (script.listings[Math.min(listNo++, script.listings.length - 1)] ?? [])
+            : Object.keys(outputs);
+          return iter(names.map((n) => ({ id: `out_${n}`, filename: n })));
         },
         download: async (id: string) => new Response(outputs[id.replace("out_", "")] ?? ""),
         delete: async (id: string) => {
@@ -245,6 +251,33 @@ describe("verification and retention", () => {
     const create = calls.find((c) => c.op === "sessions.create")?.args as Record<string, unknown>;
     expect(create.agent).toEqual({ type: "agent", id: "agent_verifier", version: 3 });
     expect(r.files).toEqual({ "before.code": "1\n", "after.code": "0\n", "after.log": "ok" });
+  });
+
+  it("waits for the result files: uploads are listed first, results after a lag (first live run)", async () => {
+    const codes = [
+      "setup",
+      "install",
+      "baseline",
+      "apply-test",
+      "before",
+      "apply",
+      "after-single",
+      "after",
+    ];
+    const results = Object.fromEntries(codes.map((c) => [`${c}.code`, "0\n"]));
+    const { client } = fakeClient({
+      streams: [[idle("end_turn")]],
+      outputs: { ...results, "fix.patch": "diff", "verify.sh": "#!/bin/bash" },
+      listings: [
+        ["fix.patch", "verify.sh"],
+        ["fix.patch", "verify.sh", ...Object.keys(results)],
+      ],
+    });
+    const r = await new ManagedAgentsRunner(client, config, noSleep).runVerification(
+      { ...input, patch: "diff", verifySh: "#!/bin/bash" },
+      { budgetUsd: 1 },
+    );
+    expect(r.files).toEqual(results); // all eight codes; the worker's own uploads are not results
   });
 
   it("deletes the session's files and the session", async () => {
