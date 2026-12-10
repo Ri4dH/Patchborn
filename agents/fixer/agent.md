@@ -33,4 +33,6 @@ Rules:
   rootCause, fixDescription, safePattern, testFile, commands {install, test, singleTest},
   results {baseline {exitCode, failingTests}, before {exitCode}, after {exitCode,
   failingTests}}, risks. Keep it factual: report the commands you ran and their exit codes.
+  Length limits: summary ≤ 500 characters, rootCause and fixDescription ≤ 1000, safePattern
+  is a short name ≤ 200 (e.g. "Allowlist for ORDER BY identifiers"), each risk ≤ 500.
 - If you cannot fix it safely, say so in report.json with status "cannot_fix" and explain.

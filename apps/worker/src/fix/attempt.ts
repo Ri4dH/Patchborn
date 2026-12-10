@@ -152,7 +152,7 @@ export async function runFixAttempt(
   if (run.status !== "completed")
     return failed("agent_error", run.detail || `session ${run.status}`);
 
-  const report = FixReport.safeParse(run.report ? safeJson(run.report) : null);
+  const report = FixReport.safeParse(run.report ? clampReportProse(safeJson(run.report)) : null);
   outputs.report = report.success ? report.data : null;
   outputs.patch = run.patch && run.patch.length <= 512 * 1024 ? run.patch : null;
   outputs.stage = outputs.patch ? "produced" : null;
@@ -244,6 +244,28 @@ export async function runFixAttempt(
     metrics,
     outputs,
   };
+}
+
+const PROSE_LIMITS = {
+  summary: 500,
+  rootCause: 1000,
+  fixDescription: 1000,
+  safePattern: 200,
+} as const;
+
+/**
+ * report.json prose (summary, root cause, description, safe pattern, risks) is display text:
+ * over-long values are cut to the schema limits instead of rejecting a working fix for
+ * verbosity. Fields the worker acts on (commands, testFile, results, status) stay strict.
+ */
+export function clampReportProse(raw: unknown): unknown {
+  if (raw === null || typeof raw !== "object" || Array.isArray(raw)) return raw;
+  const clamp = (v: unknown, max: number) =>
+    typeof v === "string" && v.length > max ? `${v.slice(0, max - 1)}…` : v;
+  const r: Record<string, unknown> = { ...(raw as Record<string, unknown>) };
+  for (const [k, max] of Object.entries(PROSE_LIMITS)) if (k in r) r[k] = clamp(r[k], max);
+  if (Array.isArray(r.risks)) r.risks = r.risks.slice(0, 20).map((x) => clamp(x, 500));
+  return r;
 }
 
 function safeJson(text: string): unknown {
