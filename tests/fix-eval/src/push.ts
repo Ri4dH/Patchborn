@@ -17,7 +17,10 @@ import { parseArgs } from "node:util";
 import { loadCases } from "./cases.ts";
 import { writeTree } from "./git.ts";
 
+// pnpm 11 forwards a literal "--" (`pnpm eval -- --cases x`): drop it before parsing
+const argv = process.argv.slice(2);
 const { values } = parseArgs({
+  args: argv[0] === "--" ? argv.slice(1) : argv,
   options: {
     owner: { type: "string" },
     yes: { type: "boolean", default: false },

@@ -39,14 +39,44 @@ const REPLAY =
 const FIX =
   'const path = require("node:path");\nconst BASE = "/srv/uploads";\nexports.resolveUpload = (name) => {\n  const p = path.resolve(BASE, name);\n  if (!p.startsWith(BASE + path.sep)) throw new Error("invalid path");\n  return p;\n};\n';
 
+/** Same project with an installed dependency and no .gitignore (live eval: node_modules was wiped). */
+const WITH_DEP: Record<string, string> = {
+  ...FILES,
+  "package.json": JSON.stringify({
+    name: "demo",
+    version: "1.0.0",
+    scripts: { test: "node --test" },
+    dependencies: { helper: "file:vendor/helper" },
+  }),
+  "package-lock.json": JSON.stringify({
+    name: "demo",
+    version: "1.0.0",
+    lockfileVersion: 3,
+    requires: true,
+    packages: {
+      "": { name: "demo", version: "1.0.0", dependencies: { helper: "file:vendor/helper" } },
+      "node_modules/helper": { resolved: "vendor/helper", link: true },
+      "vendor/helper": { name: "helper", version: "1.0.0" },
+    },
+  }),
+  "vendor/helper/package.json": JSON.stringify({
+    name: "helper",
+    version: "1.0.0",
+    main: "index.js",
+  }),
+  "vendor/helper/index.js": "exports.base = '/srv/uploads';\n",
+  "test/files.test.js":
+    'const test = require("node:test");\nconst assert = require("node:assert");\nrequire("helper");\nconst { resolveUpload } = require("../src/files.js");\ntest("normal name", () => assert.strictEqual(resolveUpload("a.png"), "/srv/uploads/a.png"));\n',
+};
+
 /** A local origin repository and the patch an agent would have produced. */
-function origin(after: Record<string, string>) {
+function origin(after: Record<string, string>, files: Record<string, string> = FILES) {
   const dir = mkdtempSync(join(tmpdir(), "pb-origin-"));
   const git = (...a: string[]) => execFileSync("git", ["-C", dir, ...a], { encoding: "utf8" });
   git("init", "-q", "-b", "main");
   git("config", "user.email", "t@example.test");
   git("config", "user.name", "t");
-  for (const [p, c] of Object.entries(FILES)) {
+  for (const [p, c] of Object.entries(files)) {
     mkdirSync(join(dir, p, ".."), { recursive: true });
     writeFileSync(join(dir, p), c);
   }
@@ -60,9 +90,9 @@ function origin(after: Record<string, string>) {
   return { dir, sha, patch };
 }
 
-async function verify(after: Record<string, string>) {
-  const o = origin(after);
-  const project = detectProject(FILES["package.json"] as string, {
+async function verify(after: Record<string, string>, files: Record<string, string> = FILES) {
+  const o = origin(after, files);
+  const project = detectProject(files["package.json"] as string, {
     pnpm: false,
     yarn: false,
   }) as ProjectInfo;
@@ -86,6 +116,23 @@ describe.skipIf(!dockerOk)("deterministic Docker verification (M7, ADR-0032)", (
     expect(verdict).toMatchObject({ verdict: "pass", beforeCode: 1, afterCode: 0 });
     // the token never reaches the container or the results
     expect(JSON.stringify(r.files)).not.toContain("ghs_SECRET_TOKEN_VALUE");
+  }, 180_000);
+
+  it("installed dependencies survive between steps in a repo without .gitignore", async () => {
+    const replay = REPLAY.replace(
+      'require("node:assert");',
+      'require("node:assert");\nrequire("helper");',
+    );
+    const { verdict } = await verify(
+      { "src/files.js": FIX, "test/replay.test.js": replay },
+      WITH_DEP,
+    );
+    expect(verdict).toMatchObject({
+      verdict: "pass",
+      installOk: true,
+      beforeCode: 1,
+      afterCode: 0,
+    });
   }, 180_000);
 
   it("a test that does not reproduce the attack fails verification", async () => {

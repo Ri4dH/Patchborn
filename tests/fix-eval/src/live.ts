@@ -24,7 +24,10 @@ import {
   TARGET_TRUE_FIX_RATE,
 } from "./harness.ts";
 
+// pnpm 11 forwards a literal "--" (`pnpm eval -- --cases x`): drop it before parsing
+const argv = process.argv.slice(2);
 const { values } = parseArgs({
+  args: argv[0] === "--" ? argv.slice(1) : argv,
   options: {
     cases: { type: "string" },
     baseline: { type: "string" },

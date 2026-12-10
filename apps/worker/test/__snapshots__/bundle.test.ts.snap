@@ -15,7 +15,7 @@ npm test > "$OUT/baseline.log" 2>&1; echo $? > "$OUT/baseline.code"
 git apply --include='test/sqli-replay.test.ts' "$PATCH" > "$OUT/apply-test.log" 2>&1; echo $? > "$OUT/apply-test.code"
 { npx --no-install jest --runTestsByPath 'test/sqli-replay.test.ts'; } > "$OUT/before.log" 2>&1; echo $? > "$OUT/before.code"
 # full patch: everything must pass (or only fail where the baseline failed)
-git checkout -q . && git clean -fdq
+git apply -R --include='test/sqli-replay.test.ts' "$PATCH" > "$OUT/revert-test.log" 2>&1 || { git checkout -q . && git clean -fdq -e node_modules; }
 git apply --check "$PATCH" > "$OUT/apply.log" 2>&1; echo $? > "$OUT/apply.code"
 git apply "$PATCH" >> "$OUT/apply.log" 2>&1
 { npx --no-install jest --runTestsByPath 'test/sqli-replay.test.ts'; } > "$OUT/after-single.log" 2>&1; echo $? > "$OUT/after-single.code"
@@ -39,7 +39,7 @@ yarn test > "$OUT/baseline.log" 2>&1; echo $? > "$OUT/baseline.code"
 git apply --include='test/sqli-replay.test.ts' "$PATCH" > "$OUT/apply-test.log" 2>&1; echo $? > "$OUT/apply-test.code"
 { yarn mocha 'test/sqli-replay.test.ts'; } > "$OUT/before.log" 2>&1; echo $? > "$OUT/before.code"
 # full patch: everything must pass (or only fail where the baseline failed)
-git checkout -q . && git clean -fdq
+git apply -R --include='test/sqli-replay.test.ts' "$PATCH" > "$OUT/revert-test.log" 2>&1 || { git checkout -q . && git clean -fdq -e node_modules; }
 git apply --check "$PATCH" > "$OUT/apply.log" 2>&1; echo $? > "$OUT/apply.code"
 git apply "$PATCH" >> "$OUT/apply.log" 2>&1
 { yarn mocha 'test/sqli-replay.test.ts'; } > "$OUT/after-single.log" 2>&1; echo $? > "$OUT/after-single.code"
@@ -63,7 +63,7 @@ npm test > "$OUT/baseline.log" 2>&1; echo $? > "$OUT/baseline.code"
 git apply --include='test/sqli-replay.test.ts' "$PATCH" > "$OUT/apply-test.log" 2>&1; echo $? > "$OUT/apply-test.code"
 { node --test 'test/sqli-replay.test.ts'; } > "$OUT/before.log" 2>&1; echo $? > "$OUT/before.code"
 # full patch: everything must pass (or only fail where the baseline failed)
-git checkout -q . && git clean -fdq
+git apply -R --include='test/sqli-replay.test.ts' "$PATCH" > "$OUT/revert-test.log" 2>&1 || { git checkout -q . && git clean -fdq -e node_modules; }
 git apply --check "$PATCH" > "$OUT/apply.log" 2>&1; echo $? > "$OUT/apply.code"
 git apply "$PATCH" >> "$OUT/apply.log" 2>&1
 { node --test 'test/sqli-replay.test.ts'; } > "$OUT/after-single.log" 2>&1; echo $? > "$OUT/after-single.code"
@@ -87,7 +87,7 @@ pnpm test > "$OUT/baseline.log" 2>&1; echo $? > "$OUT/baseline.code"
 git apply --include='test/sqli-replay.test.ts' "$PATCH" > "$OUT/apply-test.log" 2>&1; echo $? > "$OUT/apply-test.code"
 { pnpm exec vitest run 'test/sqli-replay.test.ts'; } > "$OUT/before.log" 2>&1; echo $? > "$OUT/before.code"
 # full patch: everything must pass (or only fail where the baseline failed)
-git checkout -q . && git clean -fdq
+git apply -R --include='test/sqli-replay.test.ts' "$PATCH" > "$OUT/revert-test.log" 2>&1 || { git checkout -q . && git clean -fdq -e node_modules; }
 git apply --check "$PATCH" > "$OUT/apply.log" 2>&1; echo $? > "$OUT/apply.code"
 git apply "$PATCH" >> "$OUT/apply.log" 2>&1
 { pnpm exec vitest run 'test/sqli-replay.test.ts'; } > "$OUT/after-single.log" 2>&1; echo $? > "$OUT/after-single.code"

@@ -36,7 +36,9 @@ export function buildVerifySh(i: VerifyScriptInput): string {
     `git apply ${includes} "$PATCH" > "$OUT/apply-test.log" 2>&1; echo $? > "$OUT/apply-test.code"`,
     `{ ${single.join(" && ")}; } > "$OUT/before.log" 2>&1; echo $? > "$OUT/before.code"`,
     "# full patch: everything must pass (or only fail where the baseline failed)",
-    "git checkout -q . && git clean -fdq",
+    // undo exactly the test-only apply; a broad `git clean` would delete untracked dependency
+    // folders such as node_modules in repos whose .gitignore does not list them (live eval)
+    `git apply -R ${includes} "$PATCH" > "$OUT/revert-test.log" 2>&1 || { git checkout -q . && git clean -fdq -e node_modules; }`,
     `git apply --check "$PATCH" > "$OUT/apply.log" 2>&1; echo $? > "$OUT/apply.code"`,
     `git apply "$PATCH" >> "$OUT/apply.log" 2>&1`,
     `{ ${single.join(" && ")}; } > "$OUT/after-single.log" 2>&1; echo $? > "$OUT/after-single.code"`,
