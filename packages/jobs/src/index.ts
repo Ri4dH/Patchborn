@@ -67,6 +67,19 @@ export interface JobQueue {
 }
 
 /**
+ * Singleton key a send gets when the caller passes none. `stately` queues keep one queued job
+ * per key, so a per-entity queue without a key would collapse every entity into one job
+ * (a burst of incidents would get a single fix attempt).
+ */
+export function defaultSingletonKey<Q extends QueueName>(
+  queue: Q,
+  data: JobPayload<Q>,
+): string | undefined {
+  if (queue === QUEUES.fixStart) return (data as JobPayload<typeof QUEUES.fixStart>).incidentId;
+  return undefined;
+}
+
+/**
  * pg-boss queue options. Fix attempts and self-attack runs are singletons per key and are
  * never retried by the queue: a retry would start another paid agent session or resend
  * attack traffic; their handlers decide retries themselves (docs/07, docs/08).
@@ -95,15 +108,13 @@ export class InMemoryJobQueue implements JobQueue {
     opts?: SendOptions,
   ): Promise<void> {
     JOB_PAYLOADS[queue].parse(data);
-    if (
-      opts?.singletonKey &&
-      this.jobs.some((j) => j.queue === queue && j.singletonKey === opts.singletonKey)
-    )
+    const singletonKey = opts?.singletonKey ?? defaultSingletonKey(queue, data);
+    if (singletonKey && this.jobs.some((j) => j.queue === queue && j.singletonKey === singletonKey))
       return;
     this.jobs.push({
       queue,
       data,
-      ...(opts?.singletonKey ? { singletonKey: opts.singletonKey } : {}),
+      ...(singletonKey ? { singletonKey } : {}),
     });
   }
 
@@ -143,8 +154,10 @@ export class PgBossJobQueue implements JobQueue {
     data: JobPayload<Q>,
     opts?: SendOptions,
   ): Promise<void> {
-    await this.boss.send(queue, JOB_PAYLOADS[queue].parse(data) as object, {
-      ...(opts?.singletonKey ? { singletonKey: opts.singletonKey } : {}),
+    const parsed = JOB_PAYLOADS[queue].parse(data) as JobPayload<Q>;
+    const singletonKey = opts?.singletonKey ?? defaultSingletonKey(queue, parsed);
+    await this.boss.send(queue, parsed as object, {
+      ...(singletonKey ? { singletonKey } : {}),
       ...(opts?.startAfterSec ? { startAfter: opts.startAfterSec } : {}),
     });
   }

@@ -1,5 +1,7 @@
 import { listIncidents, withOrg } from "@patchborn/db";
 import { PgBossJobQueue, QUEUES } from "@patchborn/jobs";
+import { newId } from "@patchborn/shared";
+import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { WorkerDeps } from "../src/deps.js";
 import { runJob } from "../src/handlers.js";
@@ -47,6 +49,18 @@ describe("pg-boss wiring", () => {
       if (n === 0) await new Promise((r) => setTimeout(r, 250));
     }
     expect(n).toBe(1);
+  });
+
+  it("fix.start keeps one queued job per incident, not one per queue (stately policy)", async () => {
+    // regression: grouping sent fix.start without a key, so a burst of incidents got one fix
+    const ids = [newId("inc"), newId("inc")];
+    for (const incidentId of ids)
+      await q.send(QUEUES.fixStart, { orgId: A.orgId, incidentId, manual: false });
+    await q.send(QUEUES.fixStart, { orgId: A.orgId, incidentId: ids[0] as string, manual: false }); // duplicate
+    const r = await t.db.execute<{ n: number }>(
+      sql`SELECT count(*)::int AS n FROM pgboss.job WHERE name = ${QUEUES.fixStart} AND state = 'created' AND data->>'incidentId' IN (${ids[0]}, ${ids[1]})`,
+    );
+    expect(r.rows[0]?.n).toBe(2);
   });
 
   it("rejects invalid payloads at the boundary", async () => {

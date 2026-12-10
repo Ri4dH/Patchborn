@@ -185,11 +185,11 @@ export async function handleGroup(
         incidentId: o.incidentId,
         kind: "incident_opened",
       });
-      await deps.jobs.send(QUEUES.fixStart, {
-        orgId: job.orgId,
-        incidentId: o.incidentId,
-        manual: false,
-      });
+      await deps.jobs.send(
+        QUEUES.fixStart,
+        { orgId: job.orgId, incidentId: o.incidentId, manual: false },
+        { singletonKey: o.incidentId }, // stately queue: one job per incident
+      );
     }
   }
   if (outcomes.more) await deps.jobs.send(QUEUES.group, job, { singletonKey: job.environmentId });
