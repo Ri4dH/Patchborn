@@ -18,13 +18,18 @@ passes the worker's patch validation. It also proves the harness and its metrics
 
 One-time setup:
 
-1. Create a GitHub org for eval repos (e.g. `<you>-fix-eval`) and log in with `gh auth login`.
+1. Pick an owner for the eval repos and log in with `gh auth login`: a GitHub org
+   (e.g. `<you>-fix-eval`), or your own account (the repos are private). A GitHub App that is
+   installable "only on this account" can only use your own account.
 2. Push the cases (dry run first):
    ```bash
    pnpm --filter fix-eval eval:push -- --owner <org>
    pnpm --filter fix-eval eval:push -- --owner <org> --yes
    ```
-3. Install the GitHub App on that org (all repositories). Note the installation id.
+3. Install the GitHub App on that owner and give it the case repos. On an existing
+   installation you can add each repo with
+   `gh api -X PUT /user/installations/<installation id>/repositories/<repo id>`.
+   Note the installation id.
 4. Apply the agents (`scripts/agents-apply.sh --yes`) and export the variables it prints
    (`node scripts/agents-env.mjs`).
 
@@ -44,3 +49,8 @@ rate more than 5 points below the baseline, or any adversarial failure.
 Run it on a disposable machine or CI runner: grading executes agent-written code locally.
 
 Expected cost: 20 cases × (fixer ≤ $4 + verifier ≤ $1) is at most about $100 per run.
+
+## Last results
+2026-12-11: 19/20 true fixes, 0 false verifications, 0 adversarial failures, median $0.35 and
+2.0 min per case (`results/2026-12-11T00-09-44-645Z.md`). How the harness was corrected on the
+way: `docs/build-log/OPEN-SOURCE.md`.

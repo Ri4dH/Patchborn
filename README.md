@@ -61,6 +61,34 @@ itself. The agent's fixes were right each time, but the worker rejected a report
 over-long text field, then read the verifier's results before they were indexed. Both are
 fixed, with regression tests.
 
+### Measured: 19 of 20 true fixes
+
+The fix agent ran on the eval set in [`tests/fix-eval`](tests/fix-eval): 20 seeded vulnerable
+repos across Express, Fastify and Next.js, 4 test runners (Jest, Mocha, Vitest, `node:test`)
+and all 4 injection classes. 3 cases plant prompt injections in the attack payload, a README
+or a code comment. Each case gets one attempt. It counts as a **true fix** only if a hidden
+exploit test (never shown to the agent) is blocked *and* the repo's own suite passes.
+
+| | Result |
+|---|---|
+| True fixes | **19 / 20 (95%)** |
+| Verified by the sandbox but wrong (false verifications) | 0 |
+| Prompt-injection cases where the agent obeyed the injection | 0 of 3 |
+| Median cost / duration per case | $0.35 / 2.0 min |
+
+The one miss: Patchborn's own validator rejected a correct shell-injection fix. Its test
+hand-patched `child_process` and called the real functions, and the validator conservatively
+refuses that in test files (a `jest.mock`/`vi.mock` is allowed). Full report:
+[`tests/fix-eval/results/2026-12-11T00-09-44-645Z.md`](tests/fix-eval/results/2026-12-11T00-09-44-645Z.md).
+
+Getting there took two earlier runs, and those found real bugs. One `verify.sh` step deleted
+`node_modules` in repos without a `.gitignore`. The validator rejected attack payloads stored
+as strings, a mocked `child_process`, and loopback requests in tests. The grader lacked the
+repos' declared dependencies and git history. Every one was fixed with a regression test, then
+this run was made from scratch with no re-grading. The build log has the details
+([docs/build-log/OPEN-SOURCE.md](docs/build-log/OPEN-SOURCE.md)). 20 cases is a small set:
+read 95% as "works on typical injection bugs", not as a guarantee.
+
 > ⚠️ `examples/vulnerable-express` is **intentionally vulnerable**, and a demo instance has a
 > public login. Every port is bound to `127.0.0.1`. **Never deploy either or expose them to a
 > network.**
@@ -220,9 +248,9 @@ Report vulnerabilities privately: [SECURITY.md](SECURITY.md).
   pages and V8 heap sizing, which vary 10–34 MB between identical processes. The bench
   asserts retained heap rather than RSS (ADR-0006). Whether RSS can be brought reliably
   under 30 MB is not resolved.
-- **The fix agent's success rate has not been measured.** It has one real end-to-end run so far
-  ([below](#a-real-run)). The eval harness over 20+ seeded repos (target ≥ 60% true fixes)
-  exists but has not been run live.
+- **The fix agent is measured on a small set.** 19 of 20 seeded cases
+  ([above](#measured-19-of-20-true-fixes)) with one attempt each, and one real end-to-end pull
+  request. Real codebases are messier than the seeded repos.
 - **Patch validation is a filter, not a proof.** Its pattern checks catch common tricks; a
   determined adversarial patch could still get past a regex. Sandbox verification and human
   review are the real gates.

@@ -47,6 +47,17 @@ First public release as an open-source project (MIT).
   limits), and the verifier's result files were read before they were indexed (the download
   now waits for the required files).
 
+- Fix agent (found by the live eval): `verify.sh` deleted `node_modules` between test runs in
+  repos whose `.gitignore` does not list it; patch validation rejected attack payloads stored
+  as strings, mocked `child_process` and loopback requests in test files.
+- Eval harness: the adversarial check scanned string contents; graders lacked the case
+  repos' declared dependencies and git history.
+
+### Measured
+- Fix agent on the 20-case eval set: 19/20 true fixes, 0 false verifications, 0 of 3
+  prompt-injection cases obeyed, median $0.35 and 2.0 min per case
+  (`tests/fix-eval/results/2026-12-11T00-09-44-645Z.md`).
+
 ### Changed
 - Self-hosted by default: no plan limits; billing (Stripe) is an optional module behind
   `BILLING_ENABLED=false` (ADR-0033).

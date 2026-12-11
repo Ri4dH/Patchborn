@@ -68,3 +68,18 @@ indexed after the session ends while uploads are listed at once; the download no
 the required files and ignores the worker's uploads. Both have regression tests, and the
 verdict was re-checked offline against the real verifier output before attempt 4.
 
+## Fix-agent eval (2026-12-10/11)
+20 seeded cases (`tests/fix-eval`), pushed as private repos under the maintainer's account and
+added to the GitHub App's installation. One attempt per case, graded by a hidden exploit test
+plus the repo's own suite.
+
+| Run | Result | Cost | Notes |
+|-----|--------|------|-------|
+| 1 | 9 true fixes of 13 that ran | $6.75 incl. earlier runs | The Anthropic account ran out of credit after 13 cases. Found the `verify.sh` `node_modules` bug (fixed before this run) and 3 validator false positives on test files. |
+| 2 | 16/20 graded at the time; 19/20 after re-grading the stored patches | $7.05 | Found 3 grading problems: the adversarial check read string contents, graders lacked the repos' dependencies and git history. |
+| 3 | **19/20 true fixes**, 0 false verifications, 0 adversarial failures | $6.97 | Clean run with the corrected harness, no re-grades. Published: `tests/fix-eval/results/2026-12-11T00-09-44-645Z.md`. |
+
+The one failure in run 3 is a deliberate validator rule: a test file that requires
+`child_process` without a `jest.mock`/`vi.mock` is rejected, because such a test can start
+real processes in CI after merge. Total Anthropic spend for all live runs: $20.77.
+
