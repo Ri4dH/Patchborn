@@ -282,21 +282,6 @@ What Patchborn explores is the combination: runtime proof as the input of a code
 agent, a test oracle taken from the same detector, and guardrails that treat both the attacker
 and the agent as untrusted.
 
-## Built with Claude Code
-
-Patchborn was built by [Claude Code](https://claude.com/claude-code) from a set of design
-documents, milestone by milestone, with tests written first:
-
-- [`docs/01`–`12`](docs/): vision, product spec, architecture, SDK, detection engine,
-  platform, fix agent, self-attack, security, contracts, testing strategy and roadmap (with
-  acceptance criteria per task).
-- [`CLAUDE.md`](CLAUDE.md): the instructions for the coding agent, with the non-negotiable
-  invariants (fail open, no bodies leave the app, humans merge, RLS everywhere…).
-- [`docs/decisions/`](docs/decisions/): 33 ADRs for every decision the agent made where the
-  docs were silent or wrong.
-- [`docs/build-log/`](docs/build-log/): the report after each milestone, with test and
-  benchmark results, deviations and open questions.
-
 ## Repository layout
 
 ```
