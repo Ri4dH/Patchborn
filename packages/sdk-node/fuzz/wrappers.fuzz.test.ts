@@ -19,9 +19,12 @@ import { installForTest, setMode } from "../test/helpers/sdk.js";
  * with random arguments inside random request contexts, in off/monitor/block. Properties:
  * the wrapper never throws anything but the original's own error or a Patchborn block;
  * without a block the original runs exactly once with the same arguments; callbacks and
- * promises settle. Duration: FUZZ_SECONDS (default 20 s in CI; 86400 for the 24 h run).
+ * promises settle. Duration: FUZZ_SECONDS (default 20 s in CI; .github/workflows/fuzz.yml runs
+ * the 24 h total in shards); seed: FUZZ_SEED.
  */
 const SECONDS = Number(process.env.FUZZ_SECONDS ?? "20");
+/** Base seed: CI shards pass different seeds so they explore different inputs. */
+const SEED = process.env.FUZZ_SEED ? Number(process.env.FUZZ_SEED) : undefined;
 const { agent } = installForTest();
 
 class Boom extends Error {}
@@ -195,7 +198,7 @@ describe("wrapper fuzzing (launch criterion)", () => {
                 await exercise(spec, fields, args, mode as "off" | "monitor" | "block", fail, cb);
               },
             ),
-            { numRuns: 200 },
+            { numRuns: 200, ...(SEED === undefined ? {} : { seed: SEED + runs }) },
           );
           runs += 200;
         }
