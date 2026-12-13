@@ -146,6 +146,15 @@ are always safe.
 
 ---
 
+**Known limitation: a bare `..`.** An input made only of `..` segments (`..`, `../`,
+`../..`) leaves nothing of itself in the normalized path, so the detector cannot tell whether
+that input reached a given `fs` call, and does not flag it. Flagging it would block every file
+operation in a request that carries `?x=..`, including the app's own template and module
+reads. The reach is limited: it names the base folder's ancestors themselves, never a file in
+them (a file name in the input is matched as usual). Apps that pass user input to
+`readdir`, `rm` or `stat` should still validate it. Checked bypass vectors:
+`packages/sdk-node/test/bypass-vectors.test.ts`.
+
 ## SSRF
 
 ### At request creation

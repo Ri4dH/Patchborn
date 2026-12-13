@@ -258,6 +258,10 @@ Report vulnerabilities privately: [SECURITY.md](SECURITY.md).
   queue consumers and cron tasks are not covered.
 - **Node.js only.** Supported drivers only (table above): `better-sqlite3`, Prisma raw
   queries and others are not hooked.
+- **A bare `..` input is not flagged** (path traversal): with nothing of the input left in
+  the normalized path, the SDK cannot tie it to a file call without blocking unrelated ones.
+  It only reaches the parent folder itself, never a file in it
+  ([docs/05](docs/05-detection-engine.md#path-traversal)).
 - Prompt-injection and argument-injection detection are monitor-only by design.
 - Fuzzing ran for 30–60 s per wrapper. The planned 24-hour run has not been done.
 - The Docker verification runner (`VERIFY_RUNNER=docker`) must run on a dedicated VM without
