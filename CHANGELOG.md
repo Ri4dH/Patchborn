@@ -6,6 +6,30 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+## `@patchborn/node` 0.2.0-rc.0 (release candidate)
+
+### Changed (breaking)
+- `PATCHBORN_ENDPOINT` has no default. A token without an endpoint now runs local-only and
+  warns, instead of reporting to the placeholder `api.patchborn.io`, which the project does
+  not own.
+
+### Added
+- `patchborn.withInput(name, payload, fn)` checks background jobs, queue consumers and cron
+  code against an untrusted payload.
+- `better-sqlite3` support (`Database.prototype.prepare` and `exec`).
+
+### Tests and release process
+- Fuzzing of the SSRF connect guard (custom sync/async DNS lookups) and of synchronous
+  driver callbacks; a sharded 24 h fuzz workflow; a soak test under constant attack load.
+- ORM-shaped SQL and real-world file names in the benign corpora; 69 known bypass vectors
+  pinned by a test.
+- Memory budget is retained memory, not RSS (ADR-0034); benchmarks run on Node 22 and 24.
+- Public API and semver policy (CONTRIBUTING), production rollout guide
+  (`docs/sdk-production.md`).
+
+## `@patchborn/node` 0.1.0-beta.0
+
+
 First public release as an open-source project (MIT).
 
 ### Added
