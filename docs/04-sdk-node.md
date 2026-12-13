@@ -27,7 +27,7 @@ patchborn.status(): AgentStatus;               // mode, config version, counters
 | Var | Default | Meaning |
 |-----|---------|---------|
 | `PATCHBORN_TOKEN` | — | SDK token (`pb_live_…` / `pb_test_…`). Missing → local-only mode (logs to stderr, no network) |
-| `PATCHBORN_ENDPOINT` | `https://api.patchborn.io` | Cloud endpoint (placeholder domain) |
+| `PATCHBORN_ENDPOINT` | — (required with a token) | Your instance's API URL. No default: without it the SDK stays local-only and warns |
 | `PATCHBORN_MODE` | from cloud, else `monitor` | Override: `off`, `monitor`, `block` |
 | `PATCHBORN_GIT_SHA` | auto-detect | Deployed commit (see §Git SHA detection) |
 | `PATCHBORN_DEBUG` | `false` | Verbose stderr logs |

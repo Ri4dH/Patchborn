@@ -81,6 +81,16 @@ describe("verifySignedConfig (M3.3)", () => {
   });
 });
 
+describe("endpoint is required for cloud mode", () => {
+  it("a token without an endpoint stays local-only (no placeholder host)", () => {
+    expect(new Agent(readEnv({ PATCHBORN_TOKEN: "pb_test_x" })).localOnly).toBe(true); // brand-check: allow (test env object)
+    expect(
+      new Agent(readEnv({ PATCHBORN_TOKEN: "pb_test_x", PATCHBORN_ENDPOINT: "https://pb.example" })) // brand-check: allow (test env object)
+        .localOnly,
+    ).toBe(false);
+  });
+});
+
 describe("Reporter (M3.3)", () => {
   let agent: Agent;
   let t: FakeTransport;

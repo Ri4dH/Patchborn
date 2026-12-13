@@ -1,4 +1,4 @@
-import { DEFAULT_ENDPOINT, ENV_VARS } from "@patchborn/shared";
+import { BRAND, ENV_VARS } from "@patchborn/shared";
 import { describe, expect, it } from "vitest";
 import { readEnv } from "../src/config/env.js";
 
@@ -6,7 +6,7 @@ describe("readEnv", () => {
   it("uses defaults for an empty environment", () => {
     expect(readEnv({})).toEqual({
       token: null,
-      endpoint: DEFAULT_ENDPOINT,
+      endpoint: null,
       modeOverride: null,
       gitShaOverride: null,
       debug: false,
@@ -42,5 +42,10 @@ describe("readEnv", () => {
     expect(env.modeOverride).toBeNull();
     expect(env.disabled).toBe(false);
     expect(env.token).toBeNull();
+  });
+
+  it("has no default endpoint: a token alone never sends data to a host the user did not name", () => {
+    const env = readEnv({ [ENV_VARS.token]: `${BRAND.tokenPrefixTest}x` });
+    expect(env.endpoint).toBeNull();
   });
 });

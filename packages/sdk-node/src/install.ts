@@ -24,12 +24,8 @@ function enableSourceMaps(agent: Agent): void {
 }
 
 /** Reporter + config poller against the cloud (docs/04 §Reporter, §Config poller). */
-function connectCloud(agent: Agent, token: string): void {
-  const transport = new HttpTransport(
-    agent.env.endpoint,
-    token,
-    `${BRAND.npmScope}/node@${SDK_VERSION}`,
-  );
+function connectCloud(agent: Agent, token: string, endpoint: string): void {
+  const transport = new HttpTransport(endpoint, token, `${BRAND.npmScope}/node@${SDK_VERSION}`);
   const reporter = new Reporter(agent, transport);
   agent.probeListener = (e) => reporter.enqueueUrgent(e);
   agent.onDetection((e) => {
@@ -41,7 +37,7 @@ function connectCloud(agent: Agent, token: string): void {
   const poller = new ConfigPoller(
     agent,
     transport,
-    trustedKeys(agent.env.endpoint, process.env[ENV_VARS.configPublicKey]),
+    trustedKeys(endpoint, process.env[ENV_VARS.configPublicKey]),
     new ConfigCache(token),
   );
   poller.loadCached();
@@ -101,8 +97,12 @@ export function install(): Agent | null {
   }
 
   try {
-    if (agent.localOnly || env.token === null) new LocalReporter(agent).attach();
-    else connectCloud(agent, env.token);
+    if (env.token !== null && env.endpoint === null)
+      agent.log.warn(
+        `${ENV_VARS.token} is set but ${ENV_VARS.endpoint} is not: running local-only. Set ${ENV_VARS.endpoint} to your Patchborn API URL.`,
+      );
+    if (env.token === null || env.endpoint === null) new LocalReporter(agent).attach();
+    else connectCloud(agent, env.token, env.endpoint);
     agent.start();
   } catch (err) {
     agent.internalError("agent start", err);

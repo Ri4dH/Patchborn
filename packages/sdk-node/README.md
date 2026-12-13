@@ -41,14 +41,15 @@ PATCHBORN_MODE=block node --import @patchborn/node/register server.js
 curl "http://localhost:3000/users?sort=name;DROP%20TABLE%20users"   # → 403 if vulnerable
 ```
 
-To connect to the dashboard, set `PATCHBORN_TOKEN=pb_live_…` (from your app's setup page).
+To connect to your self-hosted dashboard, set `PATCHBORN_TOKEN=pb_live_…` (from your app's
+setup page) and `PATCHBORN_ENDPOINT` to your instance's API URL.
 
 ## Configuration
 
 | Variable | Default | Meaning |
 |----------|---------|---------|
 | `PATCHBORN_TOKEN` | — | SDK token. Missing → local-only mode (stderr, no network) |
-| `PATCHBORN_ENDPOINT` | `https://api.patchborn.io` | Cloud endpoint |
+| `PATCHBORN_ENDPOINT` | — | Your Patchborn instance's API URL. Required with a token; without it the SDK stays local-only |
 | `PATCHBORN_MODE` | from cloud, else `monitor` | `off`, `monitor` or `block` |
 | `PATCHBORN_GIT_SHA` | auto-detected | Deployed commit |
 | `PATCHBORN_DEBUG` | `false` | Verbose stderr logs |

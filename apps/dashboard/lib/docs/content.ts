@@ -1,6 +1,5 @@
 import {
   BRAND,
-  DEFAULT_ENDPOINT,
   ENV_VARS,
   INPUT_SNIPPET_MAX,
   RETENTION,
@@ -65,7 +64,7 @@ export const DOCS: DocPage[] = [
               `\`${ENV_VARS.gitSha}\`: deployed commit, if it cannot be detected automatically (it is used to know when a fix is live).`,
               `\`${ENV_VARS.debug}\`: verbose logs to stderr.`,
               `\`${ENV_VARS.disable}\`: \`true\` turns the SDK off completely at the next start.`,
-              `\`${ENV_VARS.endpoint}\`: cloud endpoint (default \`${DEFAULT_ENDPOINT}\`).`,
+              `\`${ENV_VARS.endpoint}\`: your instance's API URL (required with a token; without it the SDK stays local-only).`,
             ],
           },
         ],

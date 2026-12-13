@@ -141,9 +141,9 @@ export class Agent {
     return !this.config.killSwitch;
   }
 
-  /** True without a token: detections go to stderr, nothing goes to the network. */
+  /** True without a token or endpoint: detections go to stderr, nothing goes to the network. */
   get localOnly(): boolean {
-    return this.env.token === null;
+    return this.env.token === null || this.env.endpoint === null;
   }
 
   /** Records an internal SDK error (fail-open path). Never throws. */
