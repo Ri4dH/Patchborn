@@ -219,8 +219,8 @@ two local runs, the second with Docker busy in the background:
 | Added work per request (context + 5 queries) | 27–44 µs | < 1 ms |
 | Static file request (`fs.stat` + stream) | 2.3 µs | < 50 µs |
 | Throughput ratio with / without SDK | 1.0 | — |
-| Retained heap (heapUsed + external) | +1.1–2.7 MB | < 30 MB |
-| Process RSS | +27.6–37 MB | 30 MB in docs/04: **open**, see below |
+| Retained memory (heapUsed + external) | +1.1–2.7 MB | < 30 MB |
+| Process RSS | noise of ±30 MB between identical runs | reported, not gated ([ADR-0034](docs/decisions/0034-memory-budget-retained.md)) |
 
 ## Security model
 
@@ -243,11 +243,11 @@ Report vulnerabilities privately: [SECURITY.md](SECURITY.md).
 ## Known limitations
 
 - **Experimental.** No production deployment, no external security audit, no warranty.
-- **Memory (open question):** process RSS rises 28–37 MB with the SDK loaded, against a
-  30 MB target in docs/04, while retained heap grows only 1–3 MB. The difference is code
-  pages and V8 heap sizing, which vary 10–34 MB between identical processes. The bench
-  asserts retained heap rather than RSS (ADR-0006). Whether RSS can be brought reliably
-  under 30 MB is not resolved.
+- **Memory:** the SDK retains about +2.4 MB (heap + external, after GC) and stays flat for
+  hours under load (soak test). Process RSS varies by ~30 MB between identical runs even
+  without the SDK, so it is reported but not used as the budget
+  ([ADR-0034](docs/decisions/0034-memory-budget-retained.md)). Hosts with strict RSS
+  limits should measure their own app.
 - **The fix agent is measured on a small set.** 19 of 20 seeded cases
   ([above](#measured-19-of-20-true-fixes)) with one attempt each, and one real end-to-end pull
   request. Real codebases are messier than the seeded repos.

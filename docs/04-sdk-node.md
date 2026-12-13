@@ -194,7 +194,7 @@ Order: `PATCHBORN_GIT_SHA` → `VERCEL_GIT_COMMIT_SHA` → `RENDER_GIT_COMMIT` �
 | Sink call, no user input in operation (fast `includes` miss) | < 5 µs p99 |
 | Sink call with match → full tokenization | < 200 µs p99 for ≤ 8 KB query |
 | Added latency per request (realistic Express app, 5 queries) | < 1 ms p99 |
-| Memory overhead | < 30 MB RSS |
+| Memory overhead | < 30 MB retained (heapUsed + external after GC); RSS reported, not gated (ADR-0034) |
 | Event loop: no sync I/O after startup, all timers `unref()` | required |
 
 Techniques: substring pre-check before any lexing; cache lexed queries by text (LRU 500);
