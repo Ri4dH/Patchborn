@@ -63,7 +63,12 @@ patchborn.setUser({ id: "user_123" }); // only a salted hash is kept
 patchborn.expressErrorHandler();       // 403 {"error":"blocked","requestId":…}
 await patchborn.shutdown();            // flush events (serverless, tests)
 patchborn.status();                    // mode, config version, counters
+
+// background jobs, queue consumers, cron: check code against the untrusted payload
+await patchborn.withInput("resize-image", job.data, () => resize(job.data));
 ```
+
+Outside an HTTP request the SDK checks nothing unless the code runs inside `withInput`.
 
 Blocked operations throw (or reject / call back with) `PatchbornBlockedError`
 (`code: "PATCHBORN_BLOCKED"`).

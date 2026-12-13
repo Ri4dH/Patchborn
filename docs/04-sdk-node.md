@@ -20,7 +20,12 @@ patchborn.setUser({ id: "user_123" });         // attach app user id to current 
 patchborn.expressErrorHandler();               // optional: render 403 JSON for blocked requests
 patchborn.shutdown(): Promise<void>;           // flush reporter (serverless / tests)
 patchborn.status(): AgentStatus;               // mode, config version, counters
+patchborn.withInput(name, payload, fn): T;     // check job/queue/cron code against an untrusted payload
 ```
+
+`withInput` creates a request-like context (method `JOB`, path `/jobs/<name>`, the payload as
+its body) so sinks reached from `fn` are checked like in a request. It returns `fn`'s result,
+passes its errors through and fails open.
 
 ### Environment variables
 

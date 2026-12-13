@@ -254,8 +254,9 @@ Report vulnerabilities privately: [SECURITY.md](SECURITY.md).
 - **Patch validation is a filter, not a proof.** Its pattern checks catch common tricks; a
   determined adversarial patch could still get past a regex. Sandbox verification and human
   review are the real gates.
-- **Requests only.** Sinks are inspected inside an HTTP request context. Background jobs,
-  queue consumers and cron tasks are not covered.
+- **Requests first.** Sinks are inspected inside an HTTP request context. Background jobs,
+  queue consumers and cron tasks are covered only when their code runs inside
+  `patchborn.withInput(name, payload, fn)`.
 - **Node.js only.** Supported drivers only (table above): `better-sqlite3`, Prisma raw
   queries and others are not hooked.
 - **A bare `..` input is not flagged** (path traversal): with nothing of the input left in

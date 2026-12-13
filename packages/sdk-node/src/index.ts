@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { DETECTOR_IDS, type DetectorId, type Mode } from "@patchborn/shared";
 import type { AgentStatus } from "./agent.js";
+import { createRequestContext } from "./context/request-context.js";
 import { expressErrorHandler } from "./express-error-handler.js";
 import { getAgent, getState } from "./state.js";
 import { SDK_VERSION } from "./version.js";
@@ -63,9 +64,37 @@ async function shutdown(): Promise<void> {
   }
 }
 
+/**
+ * Runs `fn` with `input` treated as untrusted user input, for code outside HTTP requests
+ * (background jobs, queue consumers, cron). Sinks reached from `fn` are checked against the
+ * payload like a request body; events show method `JOB` and path `/jobs/<name>`. Returns what
+ * `fn` returns (promises included) and passes its errors through. Fails open: any SDK problem
+ * runs `fn` unchanged.
+ */
+function withInput<T>(name: string, input: unknown, fn: () => T): T {
+  let ctx: ReturnType<typeof createRequestContext> | null = null;
+  try {
+    if (getAgent()) {
+      const safeName =
+        String(name ?? "job")
+          .replace(/[^\w.-]+/g, "-")
+          .slice(0, 100) || "job";
+      ctx = createRequestContext(
+        { url: `/jobs/${safeName}`, method: "JOB", headers: {}, body: input } as never,
+        null,
+      );
+    }
+  } catch (err) {
+    getAgent()?.internalError("withInput", err);
+    ctx = null;
+  }
+  return ctx ? getState().als.run(ctx, fn) : fn();
+}
+
 /** Programmatic SDK API (docs/04 §Public API). Safe to call when the SDK is not installed. */
 export const patchborn = {
   setUser,
+  withInput,
   expressErrorHandler,
   shutdown,
   status,
