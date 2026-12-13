@@ -73,6 +73,13 @@ Outside an HTTP request the SDK checks nothing unless the code runs inside `with
 Blocked operations throw (or reject / call back with) `PatchbornBlockedError`
 (`code: "PATCHBORN_BLOCKED"`).
 
+## Production
+
+Roll out in `monitor` first, then `block`: see
+[docs/sdk-production.md](https://github.com/Ri4dH/Patchborn/blob/main/docs/sdk-production.md).
+Versioning and what counts as public API:
+[CONTRIBUTING.md](https://github.com/Ri4dH/Patchborn/blob/main/CONTRIBUTING.md#versioning-and-public-api-patchbornnode).
+
 ## Safety
 
 - **Fails open**: any internal SDK error runs your original code unchanged.

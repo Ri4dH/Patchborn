@@ -83,6 +83,30 @@ throwing (docs/05).
 - Security-relevant changes: check them against `docs/09-security-and-privacy.md`.
 - Never commit secrets, `.env` files or real tokens, including in fixtures.
 
+## Versioning and public API (`@patchborn/node`)
+
+The SDK follows [semver](https://semver.org). From 1.0, these are the public API, and
+breaking them needs a major version:
+
+- **Exports:** `patchborn` (`setUser`, `withInput`, `expressErrorHandler`, `shutdown`,
+  `status`), `PatchbornBlockedError`, `isPatchbornBlockedError`, `BLOCKED_CODE`,
+  `SDK_VERSION` and the exported types; the `@patchborn/node/register` entry point.
+- **Environment variables:** every `PATCHBORN_*` variable in the SDK README, their meaning
+  and defaults.
+- **Behaviour:** fail-open, the `403 {"error":"blocked","requestId"}` response of the error
+  handler, and what each mode does.
+
+Not public: anything under `dist/` other than the entry points, detection reasons and
+internal counters' exact values, and event fields sent to your own instance (versioned with
+the platform).
+
+Detectors may flag **more** in a minor version (new bypass vectors, new sinks). Because that
+can surface new detections, minor releases say so in the CHANGELOG; run new versions in
+`monitor` first. A detector never changes `monitor` to `block` on its own.
+
+Deprecations: a deprecated API keeps working for at least one minor version, logs one
+warning on stderr, and is listed in the CHANGELOG.
+
 ## Security issues
 
 Please do **not** open a public issue. See [SECURITY.md](SECURITY.md).
