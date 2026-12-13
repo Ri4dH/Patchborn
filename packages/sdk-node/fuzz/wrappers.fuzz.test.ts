@@ -33,6 +33,7 @@ class Boom extends Error {}
 function fakeOriginal(
   conv: "sync" | "callback" | "promise",
   fail: boolean,
+  syncCallback = false,
 ): AnyFunction & { calls: unknown[][] } {
   const calls: unknown[][] = [];
   const f = function (this: unknown, ...args: unknown[]) {
@@ -41,7 +42,10 @@ function fakeOriginal(
       const cb = [...args].reverse().find((a) => typeof a === "function") as
         | ((e: unknown, v?: unknown) => void)
         | undefined;
-      setImmediate(() => cb?.(fail ? new Boom("original failed") : null, "result"));
+      // some drivers call back synchronously (the Node 22 lookup crash was this shape)
+      const done = () => cb?.(fail ? new Boom("original failed") : null, "result");
+      if (syncCallback) done();
+      else setImmediate(done);
       return { cursor: true };
     }
     if (conv === "promise")
@@ -144,10 +148,11 @@ async function exercise(
   mode: "off" | "monitor" | "block",
   fail: boolean,
   withCallback: boolean,
+  syncCallback = false,
 ): Promise<void> {
   setMode(agent, mode);
   const conv = spec.convention(withCallback ? [...args, () => {}] : args);
-  const original = fakeOriginal(conv, fail);
+  const original = fakeOriginal(conv, fail, syncCallback);
   const wrapped = wrapSink(spec, original);
   const req = {
     url: "/x?y=1",
@@ -184,6 +189,7 @@ describe("wrapper fuzzing (launch criterion)", () => {
       const unhandled: unknown[] = [];
       const onUnhandled = (e: unknown) => unhandled.push(e);
       process.on("unhandledRejection", onUnhandled);
+      process.on("uncaughtException", onUnhandled);
       try {
         while (Date.now() < deadline) {
           await fc.assert(
@@ -194,8 +200,17 @@ describe("wrapper fuzzing (launch criterion)", () => {
               fc.constantFrom("off", "monitor", "block"),
               fc.boolean(),
               fc.boolean(),
-              async ([, spec], fields, args, mode, fail, cb) => {
-                await exercise(spec, fields, args, mode as "off" | "monitor" | "block", fail, cb);
+              fc.boolean(),
+              async ([, spec], fields, args, mode, fail, cb, syncCb) => {
+                await exercise(
+                  spec,
+                  fields,
+                  args,
+                  mode as "off" | "monitor" | "block",
+                  fail,
+                  cb,
+                  syncCb,
+                );
               },
             ),
             { numRuns: 200, ...(SEED === undefined ? {} : { seed: SEED + runs }) },
@@ -204,6 +219,7 @@ describe("wrapper fuzzing (launch criterion)", () => {
         }
       } finally {
         process.off("unhandledRejection", onUnhandled);
+        process.off("uncaughtException", onUnhandled);
         setMode(agent, "monitor");
       }
       expect(unhandled).toEqual([]);
