@@ -56,7 +56,8 @@
     "test:integration": "vitest run -c vitest.integration.config.ts",
     "fuzz": "vitest run -c vitest.fuzz.config.ts",
     "bench": "vitest run -c vitest.bench.config.ts",
-    "pack:verify": "node ../../scripts/verify-sdk-pack.mjs"
+    "pack:verify": "node ../../scripts/verify-sdk-pack.mjs",
+    "soak": "node soak/run.mjs"
   },
   "dependencies": {
     "import-in-the-middle": "3.7.1",
