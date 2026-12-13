@@ -59,6 +59,61 @@ function safeQueries(v: string): [SqlOperation["dialect"], string][] {
   return q;
 }
 
+/**
+ * Query shapes ORMs and query builders generate (Drizzle, Knex, Prisma, Sequelize, TypeORM):
+ * quoted identifiers, RETURNING, JSON operators, CTEs, upserts, casts. Values are either bound
+ * parameters or escaped literals, as the library would produce them.
+ */
+function ormQueries(v: string): [SqlOperation["dialect"], string][] {
+  const pgJson = pgEscape(JSON.stringify({ tag: v }));
+  return [
+    ["postgres", 'select "id", "name", "email" from "users" where "users"."email" = $1 limit $2'],
+    [
+      "postgres",
+      `select "users".* from "users" where "name" ilike '%${pgEscape(v)}%' order by "created_at" desc limit 20`,
+    ],
+    [
+      "postgres",
+      'SELECT "public"."User"."id", "public"."User"."name" FROM "public"."User" WHERE "public"."User"."name" = $1 OFFSET $2',
+    ],
+    [
+      "postgres",
+      `INSERT INTO "notes" ("id","body","createdAt") VALUES (DEFAULT,'${pgEscape(v)}','2026-12-12 10:00:00.000 +00:00') RETURNING "id","body","createdAt"`,
+    ],
+    ["postgres", `SELECT * FROM "events" WHERE "data" @> '${pgJson}'::jsonb ORDER BY "id" DESC`],
+    [
+      "postgres",
+      `SELECT "e"."id" FROM "events" "e" WHERE "e"."data"->>'tag' = '${pgEscape(v)}' AND "e"."deleted_at" IS NULL`,
+    ],
+    [
+      "postgres",
+      "WITH x AS (SELECT $1::text AS v) INSERT INTO tags (name) SELECT v FROM x ON CONFLICT (name) DO UPDATE SET name = EXCLUDED.name RETURNING id",
+    ],
+    [
+      "postgres",
+      `UPDATE "users" SET "bio" = '${pgEscape(v)}', "updated_at" = now() WHERE "id" = $1`,
+    ],
+    [
+      "postgres",
+      'SELECT "User"."id" AS "User_id" FROM "users" "User" WHERE ("User"."name" = $1) LIMIT 10',
+    ],
+    [
+      "mysql",
+      `SELECT \`id\`, \`name\` FROM \`users\` AS \`User\` WHERE \`User\`.\`name\` = '${mysqlEscape(v)}' LIMIT 1;`,
+    ],
+    [
+      "mysql",
+      `select \`products\`.* from \`products\` where \`name\` like '%${mysqlEscape(v)}%' order by \`id\` asc`,
+    ],
+    ["mysql", `SELECT * FROM events WHERE JSON_EXTRACT(data, '$.tag') = '${mysqlEscape(v)}'`],
+    [
+      "mysql",
+      `INSERT INTO \`notes\` (\`body\`) VALUES ('${mysqlEscape(v)}') ON DUPLICATE KEY UPDATE \`body\` = VALUES(\`body\`)`,
+    ],
+    ["mysql", "SELECT `id`, `name` FROM `users` WHERE `org_id` = ? AND `name` IN (?, ?, ?)"],
+  ];
+}
+
 describe("SQL benign corpus: 0 false positives (docs/11)", () => {
   it("has at least 5000 benign inputs", () => {
     expect(benign.length).toBeGreaterThanOrEqual(5000);
@@ -67,7 +122,7 @@ describe("SQL benign corpus: 0 false positives (docs/11)", () => {
   it("never flags benign inputs used safely", () => {
     const flagged: string[] = [];
     for (const v of benign) {
-      for (const [dialect, text] of safeQueries(v)) {
+      for (const [dialect, text] of [...safeQueries(v), ...ormQueries(v)]) {
         if (detect(dialect, text, v)) flagged.push(`${dialect}: ${v}  →  ${text}`);
       }
     }

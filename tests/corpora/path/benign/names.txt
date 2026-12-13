@@ -399,3 +399,18 @@ design..png
 .hotfixrc
 .featurerc
 .designrc
+Résumé (final).pdf
+O'Brien headshot.png
+日本語のメモ.txt
+отчёт-2026.docx
+my file #2.png
+invoice 100%.pdf
+notes [draft] v2.md
+señal_ñandú.jpg
+café&bar menu.pdf
+naïve-bayes.ipynb
+photo 😀 beach.heic
+a..b.txt
+file.with.many.dots.tar.gz
+~$budget.xlsx
+-dash-first.txt
