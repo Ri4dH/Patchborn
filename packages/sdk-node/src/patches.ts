@@ -1,5 +1,6 @@
 import type { Agent } from "./agent.js";
 import type { LibraryPatch } from "./hooks/libraries.js";
+import { betterSqlite3Patch } from "./sinks/better-sqlite3.js";
 import { childProcessPatch } from "./sinks/child-process.js";
 import { fsPatch } from "./sinks/fs.js";
 import { anthropicPatch, openaiPatch } from "./sinks/llm.js";
@@ -38,6 +39,7 @@ export const LIBRARY_PATCHES: readonly LibraryPatch[] = [
   pgPatch,
   pgPoolPatch,
   mysql2Patch,
+  betterSqlite3Patch,
   mongodbPatch,
   anthropicPatch,
   openaiPatch,

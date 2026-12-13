@@ -2,6 +2,7 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { createRequestContext } from "../src/context/request-context.js";
 import { isPatchbornBlockedError } from "../src/errors.js";
+import { betterSqlite3Patch } from "../src/sinks/better-sqlite3.js";
 import { childProcessSinkSpecs } from "../src/sinks/child-process.js";
 import { fsSinkSpec } from "../src/sinks/fs.js";
 import { anthropicPatch, openaiPatch } from "../src/sinks/llm.js";
@@ -76,6 +77,8 @@ function specs(): [string, SinkSpec][] {
       "aggregate",
       "distinct",
       "create",
+      "prepare",
+      "exec",
     ])
       proto[m] = () => {};
     const Klass = (() => {}) as unknown as { prototype: Record<string, unknown> };
@@ -96,6 +99,7 @@ function specs(): [string, SinkSpec][] {
   capture(openaiPatch, "openai/resources/chat/completions/completions", (h) => ({
     Completions: h.Klass,
   }));
+  capture(betterSqlite3Patch, "better-sqlite3", (h) => h.Klass);
   for (const [n, make] of Object.entries(childProcessSinkSpecs))
     out.push([`child_process.${n}`, make()]);
   for (const conv of ["sync", "callback", "promise"] as const)

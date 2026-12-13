@@ -178,7 +178,7 @@ See [docs/07-fix-agent.md](docs/07-fix-agent.md).
 |---|---|
 | Node.js | 22.18+, 24.11+ (CJS and ESM) |
 | Frameworks | Express 4 and 5, Fastify 4 and 5, Next.js 16 App Router |
-| SQL | `pg` 8 (PostgreSQL), `mysql2` 3 (MySQL); libraries built on them call through the same hooks |
+| SQL | `pg` 8 (PostgreSQL), `mysql2` 3 (MySQL), `better-sqlite3` 13 (SQLite); libraries built on them call through the same hooks |
 | NoSQL | `mongodb` 7 driver (and Mongoose on top of it) |
 | Shell / files | `child_process` (`exec`, `execSync`; `spawn`/`execFile` with `shell`), `fs` and `fs/promises` |
 | Outbound HTTP | `http`/`https` `request`/`get`, global `fetch` (undici) |
@@ -257,8 +257,9 @@ Report vulnerabilities privately: [SECURITY.md](SECURITY.md).
 - **Requests first.** Sinks are inspected inside an HTTP request context. Background jobs,
   queue consumers and cron tasks are covered only when their code runs inside
   `patchborn.withInput(name, payload, fn)`.
-- **Node.js only.** Supported drivers only (table above): `better-sqlite3`, Prisma raw
-  queries and others are not hooked.
+- **Node.js only.** Supported drivers only (table above). Prisma raw queries are covered
+  only when Prisma runs through a hooked driver (a `pg`, `mysql2` or `better-sqlite3`
+  driver adapter); this is not tested yet. Other drivers are not hooked.
 - **A bare `..` input is not flagged** (path traversal): with nothing of the input left in
   the normalized path, the SDK cannot tie it to a file call without blocking unrelated ones.
   It only reaches the parent folder itself, never a file in it
