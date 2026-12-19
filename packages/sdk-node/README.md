@@ -1,9 +1,14 @@
 # @patchborn/node
 
-Runtime protection for Node.js web apps. The SDK runs inside your app, sees the exact
-moment user input changes the meaning of a SQL query, shell command, file path or outbound
-URL, and blocks it. With a Patchborn account it also reports the attack, opens an incident
-and proposes a verified fix as a pull request.
+Patchborn monitors Node.js web apps for request input that changes a SQL query, shell
+command, file path or outbound URL. In block mode it stops the affected operation.
+Run the SDK locally to inspect detections, or connect it to the Patchborn platform to
+turn an incident into a proposed fix and regression test.
+
+[Inspect a real fix PR](https://github.com/Ri4dH/patchborn-example/pull/1) for the sort parameter in an Express route, or
+[watch the 30-second demo](https://github.com/Ri4dH/Patchborn/releases/download/v0.1.0-beta.0/patchborn-demo.mp4).
+In the [fix-agent evaluation](https://github.com/Ri4dH/Patchborn/blob/7597c24b6544c415a434aea36457bd0fcc80e98b/tests/fix-eval/results/2026-12-11T00-09-44-645Z.md),
+19 of 20 seeded cases passed both a hidden security test and the app’s own suite.
 
 > Beta. Node.js 22.18+ or 24.11+. Express 4/5, `pg` 8, `mysql2` 3, `child_process`, `fs`,
 > `http`/`https`/`fetch`.

@@ -1,7 +1,16 @@
 # Patchborn
 
-**Self-defending Node.js apps: block the attack inside the running code, then propose a
-verified fix as a pull request.**
+Patchborn can block a SQL injection inside a running Node.js app and open a pull request
+with a fix and a regression test for a maintainer to review.
+
+In [a real PR against the example Express app](https://github.com/Ri4dH/patchborn-example/pull/1), Patchborn traced the incident
+to the sort parameter on `GET /users`. Its patch restricts sorting to `id` and `name`.
+The replay test failed on the original code, and the full test suite passed with the patch.
+
+Across [20 seeded evaluation cases](tests/fix-eval/results/2026-12-11T00-09-44-645Z.md), 19 fixes passed both a hidden security
+test and the app’s own suite. The median cost was $0.35 per case.
+
+[Watch the 30-second demo (MP4)](https://github.com/Ri4dH/Patchborn/releases/download/v0.1.0-beta.0/patchborn-demo.mp4) · [Try the local demo](#try-it-3-commands-no-accounts)
 
 [![CI](https://github.com/Ri4dH/patchborn/actions/workflows/ci.yml/badge.svg)](https://github.com/Ri4dH/patchborn/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/Ri4dH/patchborn/actions/workflows/codeql.yml/badge.svg)](https://github.com/Ri4dH/patchborn/actions/workflows/codeql.yml)
