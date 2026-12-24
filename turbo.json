@@ -27,7 +27,8 @@
     "bench": {
       "dependsOn": ["build"],
       "outputs": [],
-      "cache": false
+      "cache": false,
+      "passThroughEnv": ["GITHUB_ACTIONS"]
     }
   }
 }

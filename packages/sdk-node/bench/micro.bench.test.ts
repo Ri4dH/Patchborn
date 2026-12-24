@@ -5,7 +5,7 @@ import { type SinkSpec, wrapSink } from "../src/sinks/sink.js";
 import { sqlOperation } from "../src/sinks/sql-args.js";
 import { getState } from "../src/state.js";
 import { installForTest, setMode } from "../test/helpers/sdk.js";
-import { report, sampleBest, withinBudget } from "./sampler.js";
+import { report, sampleBest, withinLatencyBudget } from "./sampler.js";
 
 const { agent } = installForTest();
 setMode(agent, "monitor");
@@ -67,7 +67,7 @@ describe("SDK micro benchmarks (docs/04 §Performance)", () => {
       sampleBest(() => wrapped.call(null, MISS_QUERY, [1, "open", 0])),
     );
     report.sinkMiss = stats;
-    expect(withinBudget(stats.p99Micros, 5), JSON.stringify(stats)).toBe(true);
+    expect(withinLatencyBudget(stats.p99Micros, 5), JSON.stringify(stats)).toBe(true);
   });
 
   it("sink call where a benign input occurs as a single identifier (cached tokens)", () => {
@@ -87,7 +87,7 @@ describe("SDK micro benchmarks (docs/04 §Performance)", () => {
       sampleBest((i) => wrapped.call(null, queries[i % queries.length]), 20_000, 2_000),
     );
     report.sinkMatch8kb = stats;
-    expect(withinBudget(stats.p99Micros, 200), JSON.stringify(stats)).toBe(true);
+    expect(withinLatencyBudget(stats.p99Micros, 200), JSON.stringify(stats)).toBe(true);
   });
 
   it("added work per realistic request (context + 5 queries): < 1 ms p99", () => {
@@ -103,7 +103,7 @@ describe("SDK micro benchmarks (docs/04 §Performance)", () => {
       5_000,
     );
     report.perRequest = stats;
-    expect(withinBudget(stats.p99Micros, 1000), JSON.stringify(stats)).toBe(true);
+    expect(withinLatencyBudget(stats.p99Micros, 1000), JSON.stringify(stats)).toBe(true);
   });
 
   it("static file request (fs.stat + createReadStream inspection): < 50 µs p99 (M2.2)", () => {
@@ -130,7 +130,7 @@ describe("SDK micro benchmarks (docs/04 §Performance)", () => {
       });
     });
     report.staticRequest = stats;
-    expect(withinBudget(stats.p99Micros, 50), JSON.stringify(stats)).toBe(true);
+    expect(withinLatencyBudget(stats.p99Micros, 50), JSON.stringify(stats)).toBe(true);
   });
 
   it("first sink call of a request (input extraction included)", () => {

@@ -50,5 +50,16 @@ export function withinBudget(value: number, budget: number, tolerance = 0.1): bo
   return value <= budget * (1 + tolerance);
 }
 
+/**
+ * Latency tolerance (ADR-0035): 10% on reference hardware, 25% on GitHub's shared runners,
+ * where the 8 KB tokenization p99 sits at the budget edge from runner noise alone.
+ */
+export const LATENCY_TOLERANCE = process.env.GITHUB_ACTIONS === "true" ? 0.25 : 0.1;
+
+/** Latency budget check: {@link withinBudget} with {@link LATENCY_TOLERANCE}. */
+export function withinLatencyBudget(p99Micros: number, budgetMicros: number): boolean {
+  return withinBudget(p99Micros, budgetMicros, LATENCY_TOLERANCE);
+}
+
 /** Collected results, printed as one JSON report at the end of the bench run. */
 export const report: Record<string, unknown> = {};
