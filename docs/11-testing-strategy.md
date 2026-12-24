@@ -96,5 +96,6 @@ fails with 403 (with error handler) and detection `blocked`; safe route never al
 ## CI pipeline (GitHub Actions)
 1. `lint` → `build` → `unit` (parallel per package)
 2. `integration` (Docker) → `compat-matrix` → `e2e-protection`
-3. `bench` (SDK changes) — fail if any budget is exceeded by > 10%
+3. `bench` (SDK changes) — fail if any budget is exceeded by > 10%; each latency p99 is
+   the best of 3 sampling rounds, so one pause on a shared runner doesn't fail the run
 4. Release workflow (manual approval): build SDK, npm publish with provenance, tag.

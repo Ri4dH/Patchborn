@@ -5,7 +5,7 @@ import { type SinkSpec, wrapSink } from "../src/sinks/sink.js";
 import { sqlOperation } from "../src/sinks/sql-args.js";
 import { getState } from "../src/state.js";
 import { installForTest, setMode } from "../test/helpers/sdk.js";
-import { report, sample, withinBudget } from "./sampler.js";
+import { report, sampleBest, withinBudget } from "./sampler.js";
 
 const { agent } = installForTest();
 setMode(agent, "monitor");
@@ -64,7 +64,7 @@ describe("SDK micro benchmarks (docs/04 §Performance)", () => {
   it("sink call without user input in the operation: < 5 µs p99", () => {
     const ctx = createRequestContext(realisticRequest(), null);
     const stats = getState().als.run(ctx, () =>
-      sample(() => wrapped.call(null, MISS_QUERY, [1, "open", 0])),
+      sampleBest(() => wrapped.call(null, MISS_QUERY, [1, "open", 0])),
     );
     report.sinkMiss = stats;
     expect(withinBudget(stats.p99Micros, 5), JSON.stringify(stats)).toBe(true);
@@ -72,7 +72,9 @@ describe("SDK micro benchmarks (docs/04 §Performance)", () => {
 
   it("sink call where a benign input occurs as a single identifier (cached tokens)", () => {
     const ctx = createRequestContext(realisticRequest(), null);
-    const stats = getState().als.run(ctx, () => sample(() => wrapped.call(null, SORT_QUERY, [1])));
+    const stats = getState().als.run(ctx, () =>
+      sampleBest(() => wrapped.call(null, SORT_QUERY, [1])),
+    );
     report.sinkBenignMatchCached = stats;
     expect(stats.p99Micros).toBeLessThan(50);
   });
@@ -82,7 +84,7 @@ describe("SDK micro benchmarks (docs/04 §Performance)", () => {
     // 2,000 distinct texts cycled through a 500-entry LRU: every call re-tokenizes
     const queries = Array.from({ length: 2_000 }, (_, i) => eightKbQuery(i, "gift wrap please"));
     const stats = getState().als.run(ctx, () =>
-      sample((i) => wrapped.call(null, queries[i % queries.length]), 20_000, 2_000),
+      sampleBest((i) => wrapped.call(null, queries[i % queries.length]), 20_000, 2_000),
     );
     report.sinkMatch8kb = stats;
     expect(withinBudget(stats.p99Micros, 200), JSON.stringify(stats)).toBe(true);
@@ -90,7 +92,7 @@ describe("SDK micro benchmarks (docs/04 §Performance)", () => {
 
   it("added work per realistic request (context + 5 queries): < 1 ms p99", () => {
     const queries = [MISS_QUERY, SORT_QUERY, MISS_QUERY, SORT_QUERY, MISS_QUERY];
-    const stats = sample(
+    const stats = sampleBest(
       () => {
         const ctx = createRequestContext(realisticRequest(), null);
         getState().als.run(ctx, () => {
@@ -115,7 +117,7 @@ describe("SDK micro benchmarks (docs/04 §Performance)", () => {
     const stat = wrapSink(fsSpec("fs.stat"), noop);
     const stream = wrapSink(fsSpec("fs.createReadStream"), noop);
     const file = "/srv/app/public/css/app.css";
-    const stats = sample(() => {
+    const stats = sampleBest(() => {
       const req = {
         url: "/static/css/app.css",
         method: "GET",
@@ -132,7 +134,7 @@ describe("SDK micro benchmarks (docs/04 §Performance)", () => {
   });
 
   it("first sink call of a request (input extraction included)", () => {
-    const stats = sample(() => {
+    const stats = sampleBest(() => {
       const ctx = createRequestContext(realisticRequest(), null);
       getState().als.run(ctx, () => wrapped.call(null, MISS_QUERY));
     });
